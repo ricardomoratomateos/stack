@@ -146,7 +146,7 @@ kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-b
 /* Overlay title bar: macOS draws the traffic lights over it (titleBarStyle Overlay), like VS Code's custom title bar. */
 .titlebar { flex: none; height: 32px; position: relative; display: flex; align-items: center; padding: 0 8px 0 78px; background: transparent; color: var(--app-text); user-select: none; -webkit-user-select: none; }
 
-.app { flex: 1; min-height: 0; display: flex; padding: 0 var(--app-gap) var(--app-gap); }
+.app { position: relative; flex: 1; min-height: 0; display: flex; padding: 0 var(--app-gap) var(--app-gap); }
 /* A panel that follows another with no splitter between them still keeps the gap. */
 .app > .stage + .manager { margin-left: var(--app-gap); }
 .stage > .float-list + .centre, .stage > .centre + .manager-dock, .stage > .float-list + .manager-dock { margin-top: var(--app-gap); }
@@ -273,3 +273,20 @@ body[data-resizing] .term-host, body[data-resizing] .sidebar-body { pointer-even
 .tab-close { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 2px; border-radius: 4px; color: var(--app-text-faint); }
 .tab-close:hover { background: var(--app-hover); color: var(--app-text); }
 .tab-close i { font-size: 12px; }
+
+/* The icon rail on the right edge (tool-window bar) and the Usage panel it docks. */
+.tool-rail { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; box-sizing: border-box; }
+.tool-rail-item { position: relative; }
+.rail-btn { position: relative; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: var(--app-radius-sm); color: var(--app-text-dim); background: transparent; }
+.rail-btn:hover { background: var(--app-hover); color: var(--app-text); }
+.rail-btn[data-selected] { color: var(--app-text); background: var(--app-accent-soft); }
+.rail-btn:focus-visible { outline: 1px solid var(--app-focus); outline-offset: -1px; }
+.rail-badge { position: absolute; top: -2px; right: -3px; min-width: 16px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px; background: var(--fm-needs, #cc7832); color: var(--fm-needs-ink, #1e1e1e); font-size: 9px; font-weight: 700; line-height: 14px; text-align: center; }
+.rail-menu { position: absolute; top: 0; right: calc(100% + 6px); z-index: 20; min-width: 130px; padding: 4px; display: flex; flex-direction: column; background: var(--app-surface); border: 1px solid var(--app-border-strong); border-radius: var(--app-radius-sm); box-shadow: var(--app-shadow-pop); }
+.rail-menu button { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-radius: 6px; text-align: left; color: var(--app-text); background: transparent; }
+.rail-menu button:hover { background: var(--app-hover); }
+.rail-menu .codicon-blank { visibility: hidden; }
+.usage-panel { flex: none; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--app-radius); background: var(--app-bg); outline: none; }
+.usage-panel > .usage { flex: 1; min-height: 0; }
+.usage-scrim { position: absolute; z-index: 9; left: 0; top: 0; bottom: 0; }
+.usage-overlay { position: absolute; z-index: 10; top: 0; bottom: var(--app-gap); box-shadow: var(--app-shadow-pop); border: 1px solid var(--app-border-strong); }

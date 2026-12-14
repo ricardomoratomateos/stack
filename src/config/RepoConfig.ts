@@ -137,6 +137,7 @@ const USER_SCOPED = new Set([
   'claudeCommand',
   'opencodeCommand',
   'notifyOnAttention',
+  'usageGuardPercent',
   'focusMode',
   'sessionTabs',
   'phpBaseOnStart',

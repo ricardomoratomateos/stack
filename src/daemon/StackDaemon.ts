@@ -16,7 +16,11 @@ import { ProviderFactory } from '../providers/ProviderFactory';
 import { HookRoutes } from '../providers/shared/HookRoutes';
 import { ConfigFileError } from '../providers/shared/configFile';
 import { removeLegacyCodexHooks } from '../providers/legacyCodexHooks';
-import { HookServer } from '../server/HookServer';
+import { HookServer, type StatuslineEvent } from '../server/HookServer';
+import { UsageStore } from '../usage/UsageStore';
+import { safeTranscriptPath } from '../usage/transcript';
+import type { UsageSnapshot } from '../usage/types';
+import { StatuslineInstaller, statuslineText } from '../usage/statusline';
 import { GitWatcher } from '../git/GitWatcher';
 import { GitCliAdapter } from '../adapters/GitCliAdapter';
 import { OsaNotifyAdapter } from '../adapters/OsaNotifyAdapter';
@@ -98,6 +102,8 @@ export interface Snapshot {
   pid: number;
   tmux: { socket?: string };
   repos: RepoSnapshot[];
+  /** Claude plan usage and per-task tokens, from Claude Code's statusLine; see src/usage. */
+  usage: UsageSnapshot;
 }
 
 export class CommandError extends Error {
@@ -144,6 +150,11 @@ export class StackDaemon {
   readonly hooks: HookServer;
   readonly routes: HookRoutes;
   readonly registry: WindowRegistry;
+  /** What Claude Code's statusLine reports: plan limits and tokens per task. */
+  readonly usage: UsageStore;
+  private readonly statusline: StatuslineInstaller;
+  private usageTimer?: ReturnType<typeof setTimeout>;
+  private readonly sendNotice: (message: string) => void;
   private readonly providers: ProviderFactory;
   private readonly git = new GitWatcher();
   private readonly worktreeStore: WorktreeStore;
@@ -206,8 +217,11 @@ export class StackDaemon {
     this.hooks = new HookServer(this.agents);
     this.routes = new HookRoutes(dir);
     this.registry = new WindowRegistry(dir);
+    this.usage = new UsageStore(this.store);
+    this.statusline = StatuslineInstaller.forHome(dir, opts.home ?? os.homedir());
 
     const osa = new OsaNotifyAdapter();
+    this.sendNotice = opts.notify ?? ((m: string) => osa.notify(m));
     this.attention = new AttentionNotifier({
       onStateChange: this.agents.onStateChange,
       labelFor: (id) => this.labelFor(id),
@@ -216,7 +230,7 @@ export class StackDaemon {
       enabled: () => global.get().notifyOnAttention,
       // A connected client (the extension) shows its own badge and notification, and
       // knows whether its window has the focus; the daemon speaks only when nobody listens.
-      notify: (message) => { if (this.clients() === 0) (opts.notify ?? ((m: string) => osa.notify(m)))(message); },
+      notify: (message) => { if (this.clients() === 0) this.sendNotice(message); },
     });
   }
 
@@ -238,7 +252,13 @@ export class StackDaemon {
       // Codex support is gone; take Stack's hooks back out of the file earlier versions wrote them into.
       const left = removeLegacyCodexHooks(this.opts.configDir, this.opts.home ?? os.homedir());
       if (left) this.log(left);
+      try {
+        this.statusline.install();
+      } catch (e) {
+        this.log(e instanceof ConfigFileError ? e.message : `[stackd] could not install the Claude Code status line: ${String(e)}`);
+      }
     }
+    this.hooks.setStatusline((e) => this.onStatusline(e));
 
     this.subscriptions.push(
       this.agents.onStateChange(() => this.changed()),
@@ -275,6 +295,8 @@ export class StackDaemon {
     if (this.timer) clearTimeout(this.timer);
     for (const s of this.subscriptions) s.dispose();
     if (this.baseTimer) clearInterval(this.baseTimer);
+    if (this.usageTimer) clearTimeout(this.usageTimer);
+    this.usage.flush();
     this.code.dispose();
     this.attention.dispose();
     this.agents.dispose();
@@ -341,9 +363,10 @@ export class StackDaemon {
       repoRoot: () => repoRoot,
       worktrees: () => service.windowWorktrees(),
       items: () => service.buildState().worktrees,
-      createWorktree: async (o) => { const r = await service.createWorktree(o); this.claimRoutes(); return r; },
+      createWorktree: async (o) => { this.checkUsageGuard(); const r = await service.createWorktree(o); this.claimRoutes(); return r; },
       deleteWorktree: (id, o) => service.deleteWorktreeById(id, o),
       launchAgent: async (id, prompt) => {
+        this.checkUsageGuard();
         const wt = service.windowWorktrees().find((w) => w.id === id);
         if (!wt) return false;
         await this.agents.launchWithPrompt(wt, prompt);
@@ -479,7 +502,66 @@ export class StackDaemon {
       pid: process.pid,
       tmux: { socket: this.opts.tmuxSocket },
       repos: [...this.repos.values()].map((ctx) => ({ repoRoot: ctx.root, state: ctx.service.buildState() })),
+      usage: this.usage.view({ guardPercent: this.guardPercent(), labelOf: (id) => this.labelFor(id) }),
     };
+  }
+
+  // ── Usage: Claude Code's statusLine ───────────────────────────────────────
+
+  private guardPercent(): number {
+    return this.global.get().usageGuardPercent;
+  }
+
+  /** Which task a status line payload is about: its conversation, else the agent's own worktree id, else its directory. */
+  private worktreeOfStatusline(e: StatuslineEvent): string | undefined {
+    const sessionId = typeof e.payload['session_id'] === 'string' ? e.payload['session_id'] : undefined;
+    const bySession = sessionId ? this.agents.worktreeForSession(sessionId) : undefined;
+    if (bySession) return bySession;
+    if (e.workspaceId && this.labelFor(e.workspaceId) !== undefined) return e.workspaceId;
+    const ws = e.payload['workspace'] as { current_dir?: unknown } | undefined;
+    const cwd = [e.payload['cwd'], ws?.current_dir].find((v): v is string => typeof v === 'string' && v !== '');
+    if (!cwd) return undefined;
+    const inside = (root: string) => cwd === root || cwd.startsWith(root.endsWith('/') ? root : `${root}/`);
+    // The deepest worktree wins: a worktree can sit inside the repository's own directory.
+    const owner = this.worktreeStore.getAll().filter((w) => inside(w.path)).sort((a, b) => b.path.length - a.path.length)[0];
+    if (owner) return owner.id;
+    for (const ctx of this.repos.values()) if (cwd === ctx.root) return buildControlSession(ctx.root).id;
+    return undefined;
+  }
+
+  private onStatusline(e: StatuslineEvent): string | undefined {
+    const transcriptPath = safeTranscriptPath(e.payload['transcript_path'], this.home);
+    if (this.usage.ingest(e.payload, { worktreeId: this.worktreeOfStatusline(e), transcriptPath })) {
+      // Off the response path: the status line gets its line now, the tokens count when the file has been read.
+      const sessionId = e.payload['session_id'];
+      if (transcriptPath && typeof sessionId === 'string') void this.usage.readTranscript(sessionId).then((counted) => { if (counted) this.usageChanged(); });
+      const guard = this.guardPercent();
+      if (this.usage.takeGuardNotice(guard)) {
+        this.sendNotice(`Claude's 5-hour usage reached ${guard}%: Stack won't start new tasks or agents until it resets.`);
+      }
+      this.usageChanged();
+    }
+    return statuslineText(e.payload) || undefined;
+  }
+
+  /** Renders arrive every few seconds per agent: clients hear about usage at most every 2 s. */
+  private usageChanged(): void {
+    if (this.usageTimer) return;
+    this.usageTimer = setTimeout(() => { this.usageTimer = undefined; this.changed(); }, 2000);
+    this.usageTimer.unref?.();
+  }
+
+  /** Refuses new work while the 5-hour limit is past the guard (see `usageGuardPercent`). */
+  private checkUsageGuard(): void {
+    const guard = this.guardPercent();
+    if (!this.usage.guardActive(guard)) return;
+    const view = this.usage.view({ guardPercent: guard });
+    const resets = view.limits?.fiveHour?.resetsAt;
+    const when = resets ? ` It resets at ${new Date(resets).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : '';
+    throw new CommandError(
+      `Usage guard: Claude's 5-hour limit is at ${Math.round(view.limits?.fiveHour?.percent ?? 0)}% (guard: ${guard}%).${when} Turn the guard off in Settings (usageGuardPercent) to go on.`,
+      409,
+    );
   }
 
   // ── MCP: the manager agent's tools, routed to the repo they are about ─────
@@ -513,6 +595,7 @@ export class StackDaemon {
         return { repoRoot: ctx.root };
       }
       case 'createTask': {
+        this.checkUsageGuard();
         const ctx = this.repoFor(b);
         const ticket = b['ticket'] as WorktreeTicket | undefined;
         const result = await ctx.service.createWorktree({
@@ -532,6 +615,7 @@ export class StackDaemon {
         return {};
       }
       case 'spawnAgent': {
+        this.checkUsageGuard();
         const { wt } = this.findWorktree(need(b, 'worktreeId'));
         const before = new Set(this.agents.getSessions(wt.id).map((s) => s.index));
         await this.agents.launch(wt, { provider: provider(b), prompt: str(b, 'prompt') });
@@ -749,6 +833,7 @@ export class StackDaemon {
           // api.ts's socketPathFor; not imported, api.ts imports this file.
           socketPath: path.join(this.opts.configDir, 'stackd.sock'),
           tmuxVersion: () => TmuxManager.version(),
+          statusline: this.statusline.status(),
           inDaemon: true,
         });
       }

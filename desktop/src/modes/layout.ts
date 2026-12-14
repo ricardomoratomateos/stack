@@ -21,6 +21,8 @@ export interface Sizes {
   lines: number;
   /** Manager panel height, px (Full, with the Manager at the bottom). */
   managerHeight: number;
+  /** Usage panel width, px (Full, docked between the Manager column and the icon rail). */
+  usage: number;
 }
 export type SizeKey = keyof Sizes;
 
@@ -32,15 +34,16 @@ export interface LayoutState {
 }
 
 export const DEFAULT_SIZES: Record<Mode, Sizes> = {
-  full: { sidebar: 340, manager: 440, lines: LINES.default, managerHeight: 280 },
-  half: { sidebar: 220, manager: 440, lines: LINES.default, managerHeight: 280 },
-  float: { sidebar: 220, manager: 440, lines: LINES.default, managerHeight: 280 },
+  full: { sidebar: 340, manager: 440, lines: LINES.default, managerHeight: 280, usage: 380 },
+  half: { sidebar: 220, manager: 440, lines: LINES.default, managerHeight: 280, usage: 380 },
+  float: { sidebar: 220, manager: 440, lines: LINES.default, managerHeight: 280, usage: 380 },
 };
 
 /** Min/max per size (px, or lines). Half keeps the sidebar narrower so the session has room. */
 export function limits(mode: Mode, key: SizeKey): { min: number; max: number } {
   if (key === 'lines') return { min: LINES.min, max: LINES.max };
   if (key === 'manager') return { min: 280, max: 900 };
+  if (key === 'usage') return { min: 300, max: 800 };
   if (key === 'managerHeight') return { min: 120, max: 720 };
   return mode === 'half' ? { min: 160, max: 360 } : { min: 200, max: 600 };
 }
@@ -95,6 +98,75 @@ export function maxPanelWidth(containerWidth: number, others: number, centreMin 
   return Math.max(0, containerWidth - others - centreMin);
 }
 
+// ── Full's right-hand dock: Manager column, Usage panel, icon rail ──────────
+
+/** Width of the icon rail, px. It is always on screen in Full. */
+export const RAIL_W = 40;
+/** The gap between panels (--app-gap), px; also the width of a splitter. */
+export const PANEL_GAP = 10;
+export const CENTRE_MIN = 320;
+
+export interface DockInput {
+  /** The .app width, px (padding included). */
+  width: number;
+  /** The sidebar's width, 0 when it is not shown. */
+  sidebar: number;
+  managerOn: boolean;
+  manager: number;
+  usageOn: boolean;
+  usage: number;
+}
+export interface DockFit {
+  manager: number;
+  usage: number;
+  /** Usage takes the Manager column's place: the two do not fit beside the session. */
+  hideManager: boolean;
+}
+
+/**
+ * What the Manager column and the Usage panel get so the rail stays visible and the session keeps its
+ * CENTRE_MIN. The remembered sizes are wishes. The Manager shrinks first (down to its minimum), then the
+ * Usage panel is capped to what is left; if that is under its own minimum, Usage replaces the Manager column.
+ */
+export function fitDock(i: DockInput): DockFit {
+  const fixed = 2 * PANEL_GAP + RAIL_W + i.sidebar + (i.sidebar > 0 ? PANEL_GAP : 0) + CENTRE_MIN;
+  const room = Math.max(0, i.width - fixed);
+  const alone = (want: number) => Math.max(0, Math.min(want, room - PANEL_GAP));
+  if (!i.usageOn) return { manager: i.managerOn ? alone(i.manager) : i.manager, usage: i.usage, hideManager: false };
+  if (!i.managerOn) return { manager: i.manager, usage: alone(i.usage), hideManager: false };
+  const both = room - 2 * PANEL_GAP;
+  if (i.manager + i.usage <= both) return { manager: i.manager, usage: i.usage, hideManager: false };
+  const manager = Math.min(i.manager, Math.max(limits('full', 'manager').min, both - i.usage));
+  const usage = Math.min(i.usage, both - manager);
+  if (usage >= limits('full', 'usage').min) return { manager, usage, hideManager: false };
+  return { manager: i.manager, usage: alone(i.usage), hideManager: true };
+}
+
+export interface DockPlan {
+  /** The icon rail: every mode. */
+  rail: boolean;
+  /** Full: the Usage panel docked beside the Manager column (nothing maximized). */
+  usagePanel: boolean;
+  /** Half and Float: Usage floats over the session area instead, so it never squeezes the columns. */
+  usageOverlay: boolean;
+  fit: DockFit;
+}
+
+/**
+ * Everything the rail and Usage take from the width, in one place. The rail is 40px in every mode.
+ * Full docks Usage; Half and Float overlay it (`fit.usage` is then its width: the wish, capped to the window).
+ * `usageOpen` is remembered across modes.
+ */
+export function dockPlan(i: DockInput & { mode: Mode; usageOpen: boolean; maximized: Maximized }): DockPlan {
+  if (i.mode !== 'full') {
+    const room = Math.max(0, i.width - RAIL_W - 4 * PANEL_GAP);
+    return { rail: true, usagePanel: false, usageOverlay: i.usageOpen, fit: { manager: i.manager, usage: Math.min(i.usage, room), hideManager: false } };
+  }
+  const usagePanel = i.usageOpen && i.maximized === null;
+  const managerOn = i.managerOn && i.maximized === null;
+  return { rail: true, usagePanel, usageOverlay: false, fit: fitDock({ ...i, managerOn, usageOn: usagePanel }) };
+}
+
 // ── maximize (double-click a tab / the Manager header, ⌘⇧Enter) ─────────────
 
 /** Which panel fills the window; `null` = the normal layout. Not stored with the sizes, so restoring is just `null`. */
@@ -130,7 +202,7 @@ export function parseLayout(raw: string | null | undefined): LayoutState {
   if (o.side === 'left' || o.side === 'right') out.side = o.side;
   if (o.managerAt === 'side' || o.managerAt === 'bottom') out.managerAt = o.managerAt;
   for (const m of MODES) {
-    for (const k of ['sidebar', 'manager', 'lines', 'managerHeight'] as const) {
+    for (const k of ['sidebar', 'manager', 'lines', 'managerHeight', 'usage'] as const) {
       const v = o.sizes?.[m]?.[k];
       if (typeof v === 'number' && Number.isFinite(v)) out.sizes[m][k] = clampSize(m, k, v);
     }

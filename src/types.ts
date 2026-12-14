@@ -92,6 +92,11 @@ export interface StackConfig {
   /** Toast when an agent finishes or asks for permission while unattended. */
   notifyOnAttention: boolean;
   /**
+   * Plan-usage guard: from this percent of Claude's 5-hour limit (1–100), new tasks and agents are
+   * refused and you get one notification per window. 0 = off (the default). Yours, not the repo's.
+   */
+  usageGuardPercent: number;
+  /**
    * Clean-slate switching: close the other worktrees' editor tabs and viewer
    * terminals so only the active worktree is on screen. Off (the default) makes
    * switching a pure reveal — nothing is torn down, so there is no flicker and

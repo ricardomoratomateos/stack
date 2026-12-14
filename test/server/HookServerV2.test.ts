@@ -230,3 +230,39 @@ describe('POST /hook: Notification', () => {
     expect(updateState).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /statusline', () => {
+  let server: HookServer | undefined;
+  afterEach(() => { server?.dispose(); server = undefined; });
+
+  function post(url: string, body: string, headers: Record<string, string> = {}): Promise<{ status: number; body: string }> {
+    return new Promise((resolve, reject) => {
+      const req = http.request(`${url}/statusline`, { method: 'POST', headers }, (res) => {
+        let text = '';
+        res.on('data', (c: Buffer) => { text += c; });
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }));
+      });
+      req.on('error', reject);
+      req.end(body);
+    });
+  }
+
+  it('hands the payload and the agent\'s ids to the handler and replies with its line', async () => {
+    server = new HookServer({ updateState: vi.fn() });
+    const handler = vi.fn(() => 'line\nwith break');
+    server.setStatusline(handler);
+    const url = await server.start();
+    const answer = await post(url, '{"session_id":"s1"}', { 'X-Stack-Workspace': 'wt-1', 'X-Stack-Pane': '%3' });
+    expect(handler).toHaveBeenCalledWith({ payload: { session_id: 's1' }, workspaceId: 'wt-1', pane: '%3' });
+    expect(answer).toEqual({ status: 200, body: 'stack-reply:line with break' });
+  });
+
+  it('answers 200 and nothing for garbage, a throwing handler, or no handler', async () => {
+    server = new HookServer({ updateState: vi.fn() });
+    const url = await server.start();
+    expect(await post(url, '{"a":1}')).toEqual({ status: 200, body: '' });
+    server.setStatusline(() => { throw new Error('boom'); });
+    expect(await post(url, '{"a":1}')).toEqual({ status: 200, body: '' });
+    expect(await post(url, 'not json')).toEqual({ status: 200, body: '' });
+  });
+});

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { StackState } from '@core/webview/types';
+import type { UsageSnapshot } from '@core/usage/types';
 
 /** One repository's slice of stackd's snapshot (see src/daemon/StackDaemon.ts). */
 export interface RepoSnapshot {
@@ -15,6 +16,8 @@ export interface Snapshot {
   pid?: number;
   tmux: { socket?: string };
   repos: RepoSnapshot[];
+  /** Plan limits and tokens per task; absent from a stackd older than the Usage tab. */
+  usage?: UsageSnapshot;
 }
 
 export interface Latest {

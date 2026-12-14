@@ -52,6 +52,7 @@ export class NodeConfig implements ConfigSource {
       return (repo[key] as (typeof PROJECT_DEFAULTS)[K] | undefined) ?? PROJECT_DEFAULTS[key];
     };
     const provider = user('defaultProvider');
+    const guard = user('usageGuardPercent');
     return {
       worktreesDirectory: pick('worktreesDirectory'),
       defaultBaseBranch: pick('defaultBaseBranch'),
@@ -64,6 +65,7 @@ export class NodeConfig implements ConfigSource {
       claudeCommand: str(user('claudeCommand'), 'claude'),
       opencodeCommand: str(user('opencodeCommand'), 'opencode'),
       notifyOnAttention: bool(user('notifyOnAttention'), true),
+      usageGuardPercent: typeof guard === 'number' && Number.isFinite(guard) ? Math.min(100, Math.max(0, Math.round(guard))) : 0,
       focusMode: bool(user('focusMode'), false),
       sessionTabs: user('sessionTabs') === 'single' ? 'single' : 'perSession',
       phpNavigation: pick('phpNavigation'),

@@ -23,13 +23,15 @@ import { Dialog, type DialogSpec } from './ui/Dialog';
 import type { WebMessage } from '@core/webview/types';
 import type { DeletePlan } from '@core/application/deletePlan';
 import { SessionView } from './ui/Pane';
+import { UsageTab } from './usage/UsageTab';
+import { ToolRail } from './ui/ToolRail';
 import { useSessionPane } from './ui/useSessionPane';
 import { Splitter } from './ui/Splitter';
 import { FloatList } from './ui/FloatList';
 import { Switcher } from './ui/Switcher';
 import {
   LINE_H, cycleMaximized, heightFromLines, limits, linesFromHeight, loadLayout, maxPanelWidth, modeFromQuery, nextMode,
-  resetSize, resize, saveLayout, setManagerAt, setMode, toggleMaximized, DEFAULT_SIZES, type LayoutState, type Maximized, type Mode, type SizeKey,
+  resetSize, resize, saveLayout, setManagerAt, setMode, toggleMaximized, DEFAULT_SIZES, dockPlan, RAIL_W, type LayoutState, type Maximized, type Mode, type SizeKey,
 } from './modes/layout';
 import { applyWindowMode, loadFrames, saveFrames, windowFrame, type Frames } from './modes/windowApi';
 import { useShell } from './notify/useShell';
@@ -53,6 +55,11 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [remembered, setRemembered] = useState<Record<string, number>>({});
   const [managerTabs, setManagerTabs] = useState<Record<string, number>>({});
+  // The Manager's Usage tab (not a terminal): shown instead of the Manager's session while on.
+  const [usageOpen, setUsageOpen] = useState(false);
+  const [modeMenu, setModeMenu] = useState(false);
+  const usagePanelRef = useRef<HTMLElement>(null);
+  const [guardLocal, setGuardLocal] = useState<number | undefined>();
   const [managerOpen, setManagerOpen] = useState(true);
   const [layout, setLayout] = useState<LayoutState>(initialLayoutState);
   const [maximized, setMaximized] = useState<Maximized>(null);
@@ -60,6 +67,7 @@ export function App() {
   const [appWidth, setAppWidth] = useState(1200);
   const appRef = useRef<HTMLDivElement>(null);
   const { mode, side } = layout;
+  useEffect(() => { if (usageOpen) usagePanelRef.current?.focus(); }, [usageOpen, mode]);
   const sizes = layout.sizes[mode];
   const [focusTick, setFocusTick] = useState(0);
   const [sessionOf, setSessionOf] = useState<Record<string, string>>({});
@@ -162,6 +170,9 @@ export function App() {
   }, [notice]);
 
   const view = useMemo(() => buildView(snapshot, repoRoot), [snapshot, repoRoot]);
+  // The snapshot caught up with the Usage tab's guard switch: it speaks again.
+  const reportedGuard = snapshot?.usage?.guard.percent;
+  useEffect(() => { if (guardLocal !== undefined && reportedGuard === guardLocal) setGuardLocal(undefined); }, [reportedGuard, guardLocal]);
   const items = view?.items;
   const selected = items?.find((d) => d.wt.id === selectedId) ?? items?.[0];
   const selectedIndex = selected ? pickSession(selected.wt, remembered[selected.wt.id]) : undefined;
@@ -645,8 +656,17 @@ export function App() {
   const heightLimits = limits(mode, 'managerHeight');
   const managerLimits = limits(mode, 'manager');
   const sidebarLimits = limits(mode, 'sidebar');
-  const sidebarMax = Math.min(sidebarLimits.max, maxPanelWidth(appWidth, columnManager && maximized === null ? sizes.manager : 0));
-  const managerMax = Math.min(managerLimits.max, maxPanelWidth(appWidth, showSidebar ? sizes.sidebar : 0));
+  // Full only: the icon rail on the far right, and the Usage panel it docks beside the Manager column.
+  const plan = dockPlan({ mode, usageOpen, maximized, width: appWidth, sidebar: showSidebar ? sizes.sidebar : 0, managerOn: columnManager, manager: sizes.manager, usageOn: false, usage: sizes.usage });
+  const { rail: showRail, usagePanel, usageOverlay, fit } = plan;
+  const usageLimits = limits(mode, 'usage');
+  const railPx = showRail ? RAIL_W : 0;
+  const showManagerColumn = columnManager && !(usagePanel && fit.hideManager);
+  const usagePx = usagePanel ? fit.usage : 0;
+  const managerPx = showManagerColumn && maximized === null ? fit.manager : 0;
+  const sidebarMax = Math.min(sidebarLimits.max, maxPanelWidth(appWidth, managerPx + usagePx + railPx));
+  const managerMax = Math.min(managerLimits.max, maxPanelWidth(appWidth, (showSidebar ? sizes.sidebar : 0) + usagePx + railPx));
+  const usageMax = Math.min(usageLimits.max, maxPanelWidth(appWidth, (showSidebar ? sizes.sidebar : 0) + managerPx + railPx));
   const stripPx = heightFromLines(sizes.lines);
   const maxTitle = 'Maximized — double-click or ⌘⇧Enter to restore';
   const placeManager = mode === 'full' && (
@@ -661,6 +681,16 @@ export function App() {
       <i className={`codicon codicon-${bottomManager ? 'layout-sidebar-right' : 'layout-panel'}`} aria-hidden="true" />
     </button>
   );
+  const usage = snapshot?.usage;
+  const guardPercent = guardLocal ?? usage?.guard.percent ?? 0;
+  const setGuard = (percent: number) => {
+    setGuardLocal(percent);
+    invoke('write_settings', { changes: { usageGuardPercent: percent > 0 ? percent : null } })
+      .catch((e) => { setGuardLocal(undefined); setNotice(String(e)); });
+  };
+  const opencodeTasks = (items ?? [])
+    .filter((d) => d.wt.sessions.some((s) => s.kind === 'agent' && s.provider === 'opencode'))
+    .map((d) => ({ id: d.wt.id, name: nameOf(d.wt) }));
   const managerView = (
     <SessionView
       resolved={manager}
@@ -771,10 +801,10 @@ export function App() {
           )}
         </div>
 
-        {columnManager && (
+        {showManagerColumn && (
           <>
-            {maximized === null && <Splitter orientation="col" invert label="Resize Manager" value={sizes.manager} min={managerLimits.min} max={Math.max(managerLimits.min, managerMax)} reset={DEFAULT_SIZES[mode].manager} onChange={(v) => v === DEFAULT_SIZES[mode].manager ? resetTo('manager') : resizeTo('manager', v)} />}
-            <section className="manager" aria-label="Manager" style={maximized === 'manager' ? { flex: 1 } : { width: sizes.manager }}>
+            {maximized === null && <Splitter orientation="col" invert label="Resize Manager" value={fit.manager} min={managerLimits.min} max={Math.max(managerLimits.min, managerMax)} reset={DEFAULT_SIZES[mode].manager} onChange={(v) => v === DEFAULT_SIZES[mode].manager ? resetTo('manager') : resizeTo('manager', v)} />}
+            <section className="manager" aria-label="Manager" style={maximized === 'manager' ? { flex: 1 } : { width: fit.manager }}>
               <nav className="tabs" aria-label="Manager sessions" onDoubleClick={() => setMaximized((m) => toggleMaximized(m, 'manager'))} title="Double-click to maximize · ⌘0 focus · ⌘⇧0 toggle">
                 <span className="tabs-title">{view.control?.name || 'Manager'}</span>
                 {managerRows.map((r) => (
@@ -789,6 +819,39 @@ export function App() {
               <div className="term-host">{managerView}</div>
             </section>
           </>
+        )}
+        {usagePanel && (
+          <>
+            <Splitter orientation="col" invert label="Resize Usage" value={fit.usage} min={usageLimits.min} max={Math.max(usageLimits.min, usageMax)} reset={DEFAULT_SIZES[mode].usage} onChange={(v) => v === DEFAULT_SIZES[mode].usage ? resetTo('usage') : resizeTo('usage', v)} />
+            <section
+              className="usage-panel" aria-label="Usage" tabIndex={-1} ref={usagePanelRef} style={{ width: fit.usage }}
+              onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); setUsageOpen(false); } }}
+            >
+              <UsageTab usage={usage} others={opencodeTasks} guardPercent={guardPercent} onGuard={setGuard} />
+            </section>
+          </>
+        )}
+        {usageOverlay && (
+          <>
+            <div className="usage-scrim" style={{ right: RAIL_W + 10 }} onMouseDown={() => setUsageOpen(false)} />
+            <section
+              className="usage-panel usage-overlay" aria-label="Usage" tabIndex={-1} ref={usagePanelRef} style={{ width: fit.usage, right: RAIL_W + 10 }}
+              onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); setUsageOpen(false); } }}
+            >
+              <UsageTab usage={usage} others={opencodeTasks} guardPercent={guardPercent} onGuard={setGuard} />
+            </section>
+          </>
+        )}
+        {showRail && (
+          <ToolRail
+            mode={mode}
+            onMode={(m) => setLayout((l) => setMode(l, m))}
+            menuOpen={modeMenu}
+            onMenu={setModeMenu}
+            usageOpen={usageOpen}
+            onUsage={() => setUsageOpen((o) => !o)}
+            usagePercent={usage?.limits?.fiveHour?.percent}
+          />
         )}
         {newTaskOpen && <NewTaskHost onMessage={(m) => void onNewTaskMessage(m)} registerPost={registerPost} />}
         {settingsOpen && <SettingsHost repo={view.repos.find((r) => r.repoRoot === view.repoRoot) && { name: view.repos.find((r) => r.repoRoot === view.repoRoot)!.name, root: view.repoRoot }} onClose={() => setSettingsOpen(false)} />}

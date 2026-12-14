@@ -55,6 +55,11 @@
       "default": true,
       "description": "Show a native OS notification, with a chime on macOS, when an agent finishes or asks for permission while Stack is in the background. Off means no notification and no sound. The sidebar attention badge is always shown regardless."
     },
+    "stack.usageGuardPercent": {
+      "type": "number",
+      "default": 0,
+      "description": "Usage guard: from this percent of Claude's 5-hour plan limit (1-100), Stack refuses to create tasks or start agents and notifies you once per window. 0 turns it off. Needs Claude Code's status line reporting (Stack sets it up)."
+    },
     "stack.phpNavigation": {
       "type": "boolean",
       "default": true,

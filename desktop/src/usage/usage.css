@@ -1,0 +1,45 @@
+/* The Manager's Usage tab, painted from the chrome's --app-* tokens (Darcula/Niebla skins set them). */
+.usage { height: 100%; overflow: auto; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--app-bg); color: var(--app-text); font-size: 12px; }
+/* Cards keep their height and .usage scrolls; without this the flex column squashes the table to nothing. */
+.usage > * { flex-shrink: 0; }
+.usage-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; color: var(--app-text-dim); }
+.usage-empty p { margin: 0; font-size: 14px; color: var(--app-text); }
+.usage-empty span { max-width: 44ch; color: var(--app-text-faint); }
+.usage-note { margin: 0; color: var(--app-text-faint); }
+.usage-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.usage-tile, .usage-card { background: var(--app-surface); border-radius: var(--app-radius-sm); }
+.usage-tile { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.usage-k { font-size: 11px; color: var(--app-text-faint); }
+.usage-v { font-family: var(--vscode-editor-font-family, monospace); font-size: 20px; font-weight: 500; }
+.usage-v[data-hot], .usage-row .n[data-hot] { color: var(--fm-needs-text, var(--app-text)); }
+.usage-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.usage-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.usage-title { flex: 1 1 100%; font-weight: 600; }
+.usage-legends { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.usage-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--app-text-dim); }
+.usage-legend i, .usage-name i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.usage-legend i.ghost { border: 1px dashed var(--app-text-faint); }
+.usage-chart { height: 130px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--app-border-strong); }
+.usage-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; }
+.usage-bar[data-now] { background: var(--app-hover); }
+.usage-seg { display: block; min-height: 1px; border-radius: 2px; }
+.usage-seg.ghost { border: 1px dashed var(--app-text-faint); box-sizing: border-box; opacity: .7; background: transparent; }
+.usage-axis { display: flex; justify-content: space-between; font-family: var(--vscode-editor-font-family, monospace); font-size: 10px; color: var(--app-text-faint); }
+.usage-table { padding: 0; gap: 0; overflow: hidden; }
+.usage-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px 48px 52px 44px; gap: 8px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--app-border); }
+.usage-row:last-child { border-bottom: 0; }
+.usage-head { font-size: 11px; color: var(--app-text-faint); }
+.usage-row .n { text-align: right; font-family: var(--vscode-editor-font-family, monospace); }
+.usage-row .dim { color: var(--app-text-dim); }
+.usage-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.usage-name-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.usage-name-text > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-model { font-size: 11px; color: var(--app-text-faint); }
+.usage-row > span { white-space: nowrap; }
+.usage-guard { flex-direction: row; align-items: center; gap: 12px; margin-top: auto; }
+.usage-guard label { flex: 1; line-height: 1.5; }
+.usage-guard em { color: var(--fm-needs-text, var(--app-text)); font-style: normal; }
+.usage-switch { flex: none; width: 40px; height: 22px; padding: 2px; border: 0; border-radius: 11px; display: flex; background: var(--app-border-strong); cursor: pointer; justify-content: flex-start; }
+.usage-switch[data-on] { background: var(--app-primary-bg); justify-content: flex-end; }
+.usage-switch span { width: 18px; height: 18px; border-radius: 9px; background: #fff; display: block; }
+.usage-switch:focus-visible { outline: 1px solid var(--app-focus); outline-offset: 2px; }

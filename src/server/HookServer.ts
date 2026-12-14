@@ -79,6 +79,17 @@ export interface HookEvent {
   payload: Record<string, unknown>;
 }
 
+/** One statusLine payload (see src/usage), as the reporter forwarded it. */
+export interface StatuslineEvent {
+  payload: Record<string, unknown>;
+  /** Worktree id from the agent's environment, when it had one. */
+  workspaceId?: string;
+  pane?: string;
+}
+
+/** Returns the line the status bar should print, or nothing. */
+export type StatuslineHandler = (e: StatuslineEvent) => string | undefined;
+
 /**
  * A payload bigger than this is not parsed (the ids travel in headers, so the
  * event still counts). Claude's PreToolUse for a Write carries the whole file,
@@ -141,6 +152,7 @@ export class HookServer {
   private port = 0;
   private listeners = new Set<(e: HookEvent) => void>();
   private api?: ApiEndpoint;
+  private statusline?: StatuslineHandler;
 
   constructor(private agentManager: AgentStateUpdater) {
     this.server = http.createServer((req, res) => {
@@ -148,6 +160,10 @@ export class HookServer {
       const url = new URL(req.url!, 'http://localhost');
       if (url.pathname.startsWith('/api/')) {
         this.serveApi(req, res, url.pathname.slice('/api/'.length));
+        return;
+      }
+      if (req.method === 'POST' && url.pathname === '/statusline') {
+        this.serveStatusline(req, res);
         return;
       }
       if (req.method !== 'POST' || url.pathname !== '/hook') {
@@ -183,6 +199,46 @@ export class HookServer {
   /** Serve the MCP bridge's window API (see ApiEndpoint); undefined turns it off. */
   setApi(api: ApiEndpoint | undefined): void {
     this.api = api;
+  }
+
+  /**
+   * Take Claude Code's statusLine payloads (`POST /statusline`, from the statusline reporter).
+   * The handler's return value, when there is one, is what the reporter prints.
+   */
+  setStatusline(handler: StatuslineHandler | undefined): void {
+    this.statusline = handler;
+  }
+
+  /**
+   * Same trust as /hook (the script sends no token; see JsonHookInstaller), same rule: never
+   * costs the agent anything. Always 200, with `stack-reply:<line>` when the handler has a line.
+   */
+  private serveStatusline(req: http.IncomingMessage, res: http.ServerResponse): void {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
+    });
+    req.on('end', () => {
+      let reply: string | undefined;
+      try {
+        const parsed: unknown = size > MAX_BODY_BYTES ? undefined : JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && this.statusline) {
+          const one = (v: string | string[] | undefined) => str(Array.isArray(v) ? v[0] : v);
+          reply = this.statusline({
+            payload: parsed as Record<string, unknown>,
+            workspaceId: one(req.headers['x-stack-workspace']),
+            pane: one(req.headers['x-stack-pane']),
+          });
+        }
+      } catch {
+        // Not JSON, or the handler threw: the status line prints nothing rather than failing.
+      }
+      const body = reply ? `stack-reply:${reply.replace(/[\r\n]+/g, ' ')}` : '';
+      res.writeHead(200, { 'Content-Length': Buffer.byteLength(body) });
+      res.end(body);
+    });
   }
 
   private serveApi(req: http.IncomingMessage, res: http.ServerResponse, tool: string): void {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_SIZES, LINE_H, clampSize, dragValue, heightFromLines, initialLayout, linesFromHeight, maxPanelWidth, modeFromQuery,
+  CENTRE_MIN, PANEL_GAP, RAIL_W, fitDock, dockPlan, DEFAULT_SIZES, LINE_H, clampSize, dragValue, heightFromLines, initialLayout, linesFromHeight, maxPanelWidth, modeFromQuery,
   cycleMaximized, toggleMaximized, nextMode, parseLayout, resetSize, resize, serializeLayout, setManagerAt, setMode, stripInput, stripRows,
 } from './layout';
 
@@ -49,7 +49,7 @@ describe('mode state', () => {
     expect(parseLayout(serializeLayout(s))).toEqual(s);
     expect(parseLayout('nope')).toEqual(initialLayout());
     expect(parseLayout(null)).toEqual(initialLayout());
-    expect(parseLayout('{"mode":"x","sizes":{"full":{"sidebar":"wide","manager":1}}}').sizes.full).toEqual({ sidebar: 340, manager: 280, lines: 6, managerHeight: 280 });
+    expect(parseLayout('{"mode":"x","sizes":{"full":{"sidebar":"wide","manager":1}}}').sizes.full).toEqual({ sidebar: 340, manager: 280, lines: 6, managerHeight: 280, usage: 380 });
   });
   it('puts the Manager at the side or at the bottom, and remembers it', () => {
     const s = initialLayout();
@@ -122,5 +122,91 @@ describe('maximize', () => {
     const max = toggleMaximized(null, 'session');
     expect(toggleMaximized(max, 'session')).toBeNull();
     expect(s.sizes.full.sidebar).toBe(420);
+  });
+
+  it('remembers the Usage panel width per mode, clamped', () => {
+    let s = resize(initialLayout(), 'full', 'usage', 500);
+    expect(s.sizes.full.usage).toBe(500);
+    expect(resize(s, 'full', 'usage', 5000).sizes.full.usage).toBe(800);
+    expect(resize(s, 'full', 'usage', 10).sizes.full.usage).toBe(300);
+    expect(s.sizes.half.usage).toBe(380);
+    s = parseLayout(serializeLayout(s));
+    expect(s.sizes.full.usage).toBe(500);
+    expect(parseLayout('{"sizes":{"full":{"usage":"wide"}}}').sizes.full.usage).toBe(380);
+  });
+
+  describe('fitDock (the right-hand dock of Full)', () => {
+    const W = 1150;
+    const centre = (f: ReturnType<typeof fitDock>, o: { sidebar: number; managerOn: boolean; usageOn: boolean; width?: number }) =>
+      (o.width ?? W) - 2 * PANEL_GAP - RAIL_W - o.sidebar - PANEL_GAP - (o.managerOn && !f.hideManager ? f.manager + PANEL_GAP : 0) - (o.usageOn ? f.usage + PANEL_GAP : 0);
+
+    it('with no Usage, leaves the Manager as it is while the session keeps its minimum', () => {
+      const f = fitDock({ width: W, sidebar: 340, managerOn: true, manager: 440, usageOn: false, usage: 380 });
+      expect(f.manager).toBeLessThanOrEqual(440);
+      expect(centre(f, { sidebar: 340, managerOn: true, usageOn: false })).toBeGreaterThanOrEqual(CENTRE_MIN);
+    });
+
+    it('at 1150px sidebar 340 + session + Manager 440 + Usage 380 cannot all fit: Usage replaces the Manager, the session keeps its minimum, the rail is inside', () => {
+      const o = { width: W, sidebar: 340, managerOn: true, manager: 440, usageOn: true, usage: 380 };
+      const f = fitDock(o);
+      expect(f.hideManager).toBe(true);
+      expect(centre(f, { sidebar: 340, managerOn: true, usageOn: true })).toBeGreaterThanOrEqual(CENTRE_MIN);
+    });
+
+    it('shrinks the Manager first, then caps Usage to what is left', () => {
+      const o = { width: 1500, sidebar: 340, managerOn: true, manager: 440, usageOn: true, usage: 380 };
+      const f = fitDock(o);
+      expect(f.hideManager).toBe(false);
+      expect(f.manager).toBeLessThan(440);
+      expect(f.manager).toBeGreaterThanOrEqual(280);
+      expect(f.usage).toBe(380);
+      expect(centre(f, { sidebar: 340, managerOn: true, usageOn: true, width: 1500 })).toBeGreaterThanOrEqual(CENTRE_MIN);
+      const tight = fitDock({ ...o, width: 1370 });
+      expect(tight.manager).toBe(280);
+      expect(tight.usage).toBeLessThan(380);
+      expect(tight.usage).toBeGreaterThanOrEqual(300);
+      expect(centre(tight, { sidebar: 340, managerOn: true, usageOn: true, width: 1370 })).toBeGreaterThanOrEqual(CENTRE_MIN);
+    });
+
+    it('with room for everything, nothing shrinks', () => {
+      expect(fitDock({ width: 2000, sidebar: 340, managerOn: true, manager: 440, usageOn: true, usage: 380 })).toEqual({ manager: 440, usage: 380, hideManager: false });
+    });
+
+    it('Usage alone (Manager at the bottom) is capped to the room', () => {
+      const f = fitDock({ width: W, sidebar: 340, managerOn: false, manager: 440, usageOn: true, usage: 700 });
+      expect(centre(f, { sidebar: 340, managerOn: false, usageOn: true })).toBeGreaterThanOrEqual(CENTRE_MIN);
+    });
+  });
+
+  describe('dockPlan: the rail and Usage belong to Full', () => {
+    const base = { width: 900, sidebar: 220, managerOn: false, manager: 440, usageOn: false, usage: 380, usageOpen: true, maximized: null } as const;
+    it('Half and Float have the rail and overlay Usage instead of docking it', () => {
+      for (const [mode, width] of [['half', 760], ['float', 520]] as const) {
+        const p = dockPlan({ ...base, mode, width, managerOn: true });
+        expect(p).toMatchObject({ rail: true, usagePanel: false, usageOverlay: true });
+        expect(p.fit.manager).toBe(440); // nothing is taken from the columns
+        expect(p.fit.usage).toBeLessThanOrEqual(width - RAIL_W - 4 * PANEL_GAP);
+      }
+      expect(dockPlan({ ...base, mode: 'half', width: 760 }).fit.usage).toBe(380);
+      expect(dockPlan({ ...base, mode: 'float', width: 300 }).fit.usage).toBe(300 - RAIL_W - 4 * PANEL_GAP);
+      expect(dockPlan({ ...base, mode: 'half', usageOpen: false })).toMatchObject({ rail: true, usageOverlay: false });
+    });
+    it('Full shows the panel; back from Half it is as it was', () => {
+      const full = dockPlan({ ...base, mode: 'full', width: 1600, sidebar: 340, managerOn: true });
+      expect(full).toMatchObject({ rail: true, usagePanel: true, usageOverlay: false });
+      expect(dockPlan({ ...base, mode: 'full', width: 1600, sidebar: 340, managerOn: true })).toEqual(full);
+    });
+    it('a maximized panel hides Usage but keeps the rail', () => {
+      expect(dockPlan({ ...base, mode: 'full', width: 1600, maximized: 'manager' })).toMatchObject({ rail: true, usagePanel: false });
+    });
+    it('layouts saved before the Usage size, or while the bug was live, load sanely', () => {
+      const old = parseLayout('{"mode":"half","side":"right","managerAt":"side","sizes":{"full":{"sidebar":340,"manager":440,"lines":6,"managerHeight":280},"half":{"sidebar":220}}}');
+      expect(old.mode).toBe('half');
+      expect(old.sizes.full.usage).toBe(380);
+      expect(old.sizes.half.usage).toBe(380);
+      const bad = parseLayout('{"mode":"half","sizes":{"half":{"usage":99999,"manager":-5,"sidebar":0},"full":{"usage":null}}}');
+      expect(bad.sizes.half).toMatchObject({ usage: 800, manager: 280, sidebar: 160 });
+      expect(bad.sizes.full.usage).toBe(380);
+    });
   });
 });

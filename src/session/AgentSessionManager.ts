@@ -1026,6 +1026,14 @@ export class AgentSessionManager<T extends { show(): void } = { show(): void }> 
     this.persistState(e.workspaceId);
   }
 
+  /** The worktree whose agent window carries conversation `sessionId` (see noteSession), when one does. */
+  worktreeForSession(sessionId: string): string | undefined {
+    for (const [worktreeId, map] of this.windows) {
+      for (const meta of map.values()) if (meta.kind === 'agent' && meta.sessionId === sessionId) return worktreeId;
+    }
+    return undefined;
+  }
+
   /**
    * The agents of a worktree whose tmux session is gone — the Mac restarted,
    * the tmux server died — but whose conversation can be picked up again:

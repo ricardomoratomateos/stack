@@ -3,6 +3,7 @@ import { PROVIDER_IDS, PROVIDER_INSTALL, type IAgentProvider, type ProviderId } 
 import { isCommandAvailable, resolveOnPath } from '../providers/commandLookup';
 import { managerStatus } from '../mcp/registration';
 import type { StackConfig } from '../types';
+import type { StatuslineStatus } from '../usage/statusline';
 import type { Check } from './doctorReport';
 
 export type { Check } from './doctorReport';
@@ -19,6 +20,8 @@ export interface DoctorDeps {
   /** Defaults to this process's. */
   nodeVersion?: string;
   env?: NodeJS.ProcessEnv;
+  /** Claude Code's statusLine (the Usage tab's source); omitted: not checked. */
+  statusline?: StatuslineStatus;
   /** Whether stackd is the one asking (fixes then say "restart stackd", not "start it"). */
   inDaemon?: boolean;
 }
@@ -75,6 +78,15 @@ export async function runChecks(d: DoctorDeps): Promise<Check[]> {
     else if (s.stale.length) checks.push({ id, ok: false, detail: `old VS Code extension hook left in ${s.file}: ${s.stale[0]}`, fix: restart });
     else if (s.missing.length) checks.push({ id, ok: false, detail: `missing in ${s.file}: ${s.missing.join(', ')}`, fix: restart });
     else checks.push({ id, ok: true, detail: `installed in ${s.file}` });
+  }
+
+  if (d.statusline && found('claude')) {
+    const sl = d.statusline;
+    if (sl.state === 'error') checks.push({ id: 'statusline', ok: false, detail: sl.error ?? 'could not read the status line', fix: `Fix ${sl.file}, then restart stackd.` });
+    else if (sl.state === 'installed') checks.push({ id: 'statusline', ok: true, detail: `Usage reporter is Claude Code's status line (${sl.file}).` });
+    else if (sl.state === 'wrapped') checks.push({ id: 'statusline', ok: true, detail: `Usage reporter wraps your status line: ${sl.wrapped ?? ''}`.trim() });
+    else if (sl.state === 'foreign') checks.push({ id: 'statusline', ok: false, detail: `${sl.file} has a status line Stack cannot wrap (not a command), so Usage gets no data.`, fix: 'Make it a command status line, then restart stackd.' });
+    else checks.push({ id: 'statusline', ok: false, detail: `no Stack status line in ${sl.file}; the Usage tab gets no data.`, fix: restart });
   }
 
   const mcp = managerStatus(d.claudeConfigPath, d.bridgePath);
