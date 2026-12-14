@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SIZES, LINE_H, clampSize, dragValue, heightFromLines, initialLayout, linesFromHeight, maxPanelWidth, modeFromQuery,
-  cycleMaximized, toggleMaximized, nextMode, parseLayout, resetSize, resize, serializeLayout, setMode, stripInput, stripRows,
+  cycleMaximized, toggleMaximized, nextMode, parseLayout, resetSize, resize, serializeLayout, setManagerAt, setMode, stripInput, stripRows,
 } from './layout';
 
 describe('mode state', () => {
@@ -49,7 +49,17 @@ describe('mode state', () => {
     expect(parseLayout(serializeLayout(s))).toEqual(s);
     expect(parseLayout('nope')).toEqual(initialLayout());
     expect(parseLayout(null)).toEqual(initialLayout());
-    expect(parseLayout('{"mode":"x","sizes":{"full":{"sidebar":"wide","manager":1}}}').sizes.full).toEqual({ sidebar: 340, manager: 280, lines: 6 });
+    expect(parseLayout('{"mode":"x","sizes":{"full":{"sidebar":"wide","manager":1}}}').sizes.full).toEqual({ sidebar: 340, manager: 280, lines: 6, managerHeight: 280 });
+  });
+  it('puts the Manager at the side or at the bottom, and remembers it', () => {
+    const s = initialLayout();
+    expect(s.managerAt).toBe('side');
+    expect(setManagerAt(s, 'side')).toBe(s);
+    const b = resize(setManagerAt(s, 'bottom'), 'full', 'managerHeight', 5000);
+    expect(b.managerAt).toBe('bottom');
+    expect(b.sizes.full.managerHeight).toBe(720);
+    expect(parseLayout(serializeLayout(b))).toEqual(b);
+    expect(parseLayout('{"managerAt":"top"}').managerAt).toBe('side');
   });
   it('reads ?mode=', () => {
     expect(modeFromQuery('?mode=half')).toBe('half');

@@ -24,11 +24,14 @@ Stack is now a macOS desktop app over a background daemon, `stackd`. Migration s
 - **Code tab.** Click a task's title, beside its session tabs, to browse its worktree: the files it changed, a file tree, quick open (⌘P), and go to definition / find references for PHP (Phpactor, set `phpactorPath` or put `phpactor.phar` in `~/.config/stack/tools/`) and JS/TS. A file or a line clicked in the Review opens there. Read-only.
 - **Resume.** A task whose tmux session did not survive a reboot reopens its agent's conversation (`claude --resume`, `opencode --session`).
 - **Diagnostics.** Settings → Diagnostics and `node dist/stackd.js doctor` check tmux, Node ≥ 20, the stackd version and socket, the hooks, the MCP registration and the agent CLIs. **Copy** gives the results as text for an issue.
+- **Manager at the side or at the bottom.** In Full, the button at the end of the Manager's tabs moves it between a column beside the session and a panel under it. The choice and the panel's height are remembered.
 
 ### Changed
 
 - **Allow checks before it answers.** `respondPermission` sends nothing unless the agent is still asking, its request is the one shown (`expect`), and a permission prompt is on its screen. The Float list and the menu-bar item show the command being allowed.
 - **Agent state survives stackd restarts.** A working agent comes back working, and the "took a turn" flag is persisted.
+- **A new look for the desktop app.** The window is a grey ground with rounded panels on it (tasks, session, Manager); tabs are pills and the gaps between panels are the splitters. The colours are a Darcula skin (`desktop/src/theme/darcula.css`), with JetBrains Mono when it is installed; a light skin, Niebla, is in the same folder and is chosen in `desktop/src/main.tsx`. The terminal lifts low-contrast text (xterm's `minimumContrastRatio`), so an agent's dimmed text stays readable.
+- **No New task button in the sidebar's header.** Tasks are created through the Manager; the button of the empty state stays.
 
 ## [0.2.1] — 2026-11-04
 

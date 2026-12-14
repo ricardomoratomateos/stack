@@ -4,6 +4,8 @@
  */
 export type Mode = 'full' | 'half' | 'float';
 export type Side = 'left' | 'right';
+/** Where the Manager sits in Full: a column beside the session, or a panel under it. */
+export type ManagerAt = 'side' | 'bottom';
 export const MODES: readonly Mode[] = ['full', 'half', 'float'];
 
 /** Height of one line of the Manager strip, in px (the strip snaps to whole lines). */
@@ -17,25 +19,29 @@ export interface Sizes {
   manager: number;
   /** Manager strip: lines shown (Half and Float). */
   lines: number;
+  /** Manager panel height, px (Full, with the Manager at the bottom). */
+  managerHeight: number;
 }
 export type SizeKey = keyof Sizes;
 
 export interface LayoutState {
   mode: Mode;
   side: Side;
+  managerAt: ManagerAt;
   sizes: Record<Mode, Sizes>;
 }
 
 export const DEFAULT_SIZES: Record<Mode, Sizes> = {
-  full: { sidebar: 340, manager: 440, lines: LINES.default },
-  half: { sidebar: 220, manager: 440, lines: LINES.default },
-  float: { sidebar: 220, manager: 440, lines: LINES.default },
+  full: { sidebar: 340, manager: 440, lines: LINES.default, managerHeight: 280 },
+  half: { sidebar: 220, manager: 440, lines: LINES.default, managerHeight: 280 },
+  float: { sidebar: 220, manager: 440, lines: LINES.default, managerHeight: 280 },
 };
 
 /** Min/max per size (px, or lines). Half keeps the sidebar narrower so the session has room. */
 export function limits(mode: Mode, key: SizeKey): { min: number; max: number } {
   if (key === 'lines') return { min: LINES.min, max: LINES.max };
   if (key === 'manager') return { min: 280, max: 900 };
+  if (key === 'managerHeight') return { min: 120, max: 720 };
   return mode === 'half' ? { min: 160, max: 360 } : { min: 200, max: 600 };
 }
 
@@ -47,10 +53,15 @@ export function clampSize(mode: Mode, key: SizeKey, v: number): number {
   return clampTo(key === 'lines' ? Math.round(n) : n, min, max);
 }
 
-export const initialLayout = (): LayoutState => ({ mode: 'full', side: 'right', sizes: structuredClone(DEFAULT_SIZES) });
+export const initialLayout = (): LayoutState => ({ mode: 'full', side: 'right', managerAt: 'side', sizes: structuredClone(DEFAULT_SIZES) });
 
 export function setMode(s: LayoutState, mode: Mode, side: Side = s.side): LayoutState {
   return mode === s.mode && side === s.side ? s : { ...s, mode, side };
+}
+
+/** Full only: the Manager as a column beside the session, or as a panel under it. */
+export function setManagerAt(s: LayoutState, managerAt: ManagerAt): LayoutState {
+  return managerAt === s.managerAt ? s : { ...s, managerAt };
 }
 
 /** Full → Half → Float → Full. */
@@ -114,11 +125,12 @@ export function parseLayout(raw: string | null | undefined): LayoutState {
   let j: unknown;
   try { j = JSON.parse(raw); } catch { return out; }
   if (!j || typeof j !== 'object') return out;
-  const o = j as { mode?: unknown; side?: unknown; sizes?: Record<string, Partial<Record<SizeKey, unknown>>> };
+  const o = j as { mode?: unknown; side?: unknown; managerAt?: unknown; sizes?: Record<string, Partial<Record<SizeKey, unknown>>> };
   if (MODES.includes(o.mode as Mode)) out.mode = o.mode as Mode;
   if (o.side === 'left' || o.side === 'right') out.side = o.side;
+  if (o.managerAt === 'side' || o.managerAt === 'bottom') out.managerAt = o.managerAt;
   for (const m of MODES) {
-    for (const k of ['sidebar', 'manager', 'lines'] as const) {
+    for (const k of ['sidebar', 'manager', 'lines', 'managerHeight'] as const) {
       const v = o.sizes?.[m]?.[k];
       if (typeof v === 'number' && Number.isFinite(v)) out.sizes[m][k] = clampSize(m, k, v);
     }

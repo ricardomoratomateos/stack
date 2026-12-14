@@ -29,7 +29,7 @@ import { FloatList } from './ui/FloatList';
 import { Switcher } from './ui/Switcher';
 import {
   LINE_H, cycleMaximized, heightFromLines, limits, linesFromHeight, loadLayout, maxPanelWidth, modeFromQuery, nextMode,
-  resetSize, resize, saveLayout, setMode, toggleMaximized, DEFAULT_SIZES, type LayoutState, type Maximized, type Mode,
+  resetSize, resize, saveLayout, setManagerAt, setMode, toggleMaximized, DEFAULT_SIZES, type LayoutState, type Maximized, type Mode, type SizeKey,
 } from './modes/layout';
 import { applyWindowMode, loadFrames, saveFrames, windowFrame, type Frames } from './modes/windowApi';
 import { useShell } from './notify/useShell';
@@ -620,8 +620,8 @@ export function App() {
   const front: 'review' | 'code' | undefined = reviewing && coding ? frontPanel : reviewing ? 'review' : coding ? 'code' : undefined;
   const rows = selected ? sessionRows(selected.wt, commands(selected.wt.id)) : [];
   const managerRows = view.control ? sessionRows(view.control.wt, commands(view.control.wt.id)) : [];
-  const resizeTo = (key: 'sidebar' | 'manager' | 'lines', v: number) => setLayout((l) => resize(l, l.mode, key, v));
-  const resetTo = (key: 'sidebar' | 'manager' | 'lines') => setLayout((l) => resetSize(l, l.mode, key));
+  const resizeTo = (key: SizeKey, v: number) => setLayout((l) => resize(l, l.mode, key, v));
+  const resetTo = (key: SizeKey) => setLayout((l) => resetSize(l, l.mode, key));
   // `expect`: what the row showed; stackd refuses when the agent is no longer asking exactly that.
   const allow = (worktreeId: string, windowIndex: number, expect?: string) => void runCommand('respondPermission', { worktreeId, windowIndex, answer: 'allow', ...(expect ? { expect } : {}) });
   const startAgent = async (worktreeId: string) => {
@@ -636,14 +636,31 @@ export function App() {
   const showSidebar = mode !== 'float' && maximized === null;
   const showCentre = maximized !== 'manager';
   const showList = float && maximized === null;
-  const columnManager = mode === 'full' && managerOpen && maximized !== 'session' || mode === 'full' && maximized === 'manager';
-  const bigManager = mode !== 'full' && (maximized === 'manager' || (maximized === null && stripExpanded));
+  // Full: the Manager is a column beside the session or a panel under it (the button at the end of its tabs). Half and Float: always the strip.
+  const bottomManager = mode === 'full' && layout.managerAt === 'bottom';
+  const managerShown = managerOpen && maximized !== 'session' || maximized === 'manager';
+  const columnManager = mode === 'full' && !bottomManager && managerShown;
+  const showDock = mode === 'full' ? bottomManager && managerShown : maximized !== 'session';
+  const bigManager = bottomManager ? maximized === 'manager' : mode !== 'full' && (maximized === 'manager' || (maximized === null && stripExpanded));
+  const heightLimits = limits(mode, 'managerHeight');
   const managerLimits = limits(mode, 'manager');
   const sidebarLimits = limits(mode, 'sidebar');
   const sidebarMax = Math.min(sidebarLimits.max, maxPanelWidth(appWidth, columnManager && maximized === null ? sizes.manager : 0));
   const managerMax = Math.min(managerLimits.max, maxPanelWidth(appWidth, showSidebar ? sizes.sidebar : 0));
   const stripPx = heightFromLines(sizes.lines);
   const maxTitle = 'Maximized — double-click or ⌘⇧Enter to restore';
+  const placeManager = mode === 'full' && (
+    <button
+      type="button"
+      className="icon-btn tabs-end"
+      title={bottomManager ? 'Move the Manager to the side' : 'Move the Manager to the bottom'}
+      aria-label={bottomManager ? 'Move the Manager to the side' : 'Move the Manager to the bottom'}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onClick={() => setLayout((l) => setManagerAt(l, l.managerAt === 'bottom' ? 'side' : 'bottom'))}
+    >
+      <i className={`codicon codicon-${bottomManager ? 'layout-sidebar-right' : 'layout-panel'}`} aria-hidden="true" />
+    </button>
+  );
   const managerView = (
     <SessionView
       resolved={manager}
@@ -662,7 +679,6 @@ export function App() {
             <aside className="sidebar" aria-label="Tasks" style={{ width: sizes.sidebar }}>
               <div className="sidebar-body">
                 <SidebarHost state={sidebarState} onMessage={onMessage} actions={(
-                  <>
                     <span className="repo-picker"><span className="repo-picker-label">{view.repos.find((r) => r.repoRoot === view.repoRoot)?.name ?? 'Repository'}</span><i className="codicon codicon-chevron-down" aria-hidden="true" />
                     <select value={view.repoRoot} aria-label="Repository" title="Repository" onChange={(e) => {
                       if (e.target.value === ADD_REPO) { void addRepository(); return; }
@@ -671,8 +687,6 @@ export function App() {
                       {view.repos.map((r) => <option key={r.repoRoot} value={r.repoRoot}>{r.name}</option>)}
                       <option value={ADD_REPO}>Add repository…</option>
                     </select></span>
-                    <button type="button" className="icon-btn" title="New task" aria-label="New task" onClick={() => onMessage({ type: 'openNewTask' })}><i className="codicon codicon-add" aria-hidden="true" /></button>
-                  </>
                 )} />
               </div>
               {notice && <div className="notice" role="status">{notice}</div>}
@@ -733,9 +747,13 @@ export function App() {
             </main>
           )}
 
-          {mode !== 'full' && maximized !== 'session' && (
-            <section className="manager-dock" data-expanded={bigManager || undefined} aria-label="Manager">
-              {!bigManager && <Splitter orientation="row" invert label="Resize Manager strip" value={stripPx} min={heightFromLines(limits(mode, 'lines').min)} max={heightFromLines(limits(mode, 'lines').max)} reset={heightFromLines(DEFAULT_SIZES[mode].lines)} onChange={(px) => resizeTo('lines', linesFromHeight(px))} />}
+          {showDock && (
+            <>
+            {/* The gap above the Manager is its splitter: px in Full (a panel), whole lines in Half and Float (a strip). */}
+            {!bigManager && showCentre && (bottomManager
+              ? <Splitter orientation="row" invert label="Resize Manager" value={sizes.managerHeight} min={heightLimits.min} max={heightLimits.max} reset={DEFAULT_SIZES[mode].managerHeight} onChange={(px) => resizeTo('managerHeight', px)} />
+              : <Splitter orientation="row" invert label="Resize Manager strip" value={stripPx} min={heightFromLines(limits(mode, 'lines').min)} max={heightFromLines(limits(mode, 'lines').max)} reset={heightFromLines(DEFAULT_SIZES[mode].lines)} onChange={(px) => resizeTo('lines', linesFromHeight(px))} />)}
+            <section className="manager-dock" data-place={bottomManager ? 'bottom' : undefined} data-expanded={bigManager || undefined} aria-label="Manager" style={bottomManager && !bigManager ? { height: sizes.managerHeight } : undefined}>
               <nav className="tabs" aria-label="Manager sessions" onDoubleClick={() => setMaximized((m) => toggleMaximized(m, 'manager'))} title="Double-click to maximize · ⌘0 focus · ⌘⇧0 toggle">
                 <span className="tabs-title">{view.control?.name || 'Manager'}</span>
                 {managerRows.map((r) => (
@@ -745,9 +763,11 @@ export function App() {
                   </button>
                 ))}
                 {maximized === 'manager' && <span className="max-badge" title={maxTitle}>maximized</span>}
+                {placeManager}
               </nav>
-              <div className="term-host" style={bigManager ? undefined : { flex: 'none', height: stripPx }}>{managerView}</div>
+              <div className="term-host" style={bigManager || bottomManager ? undefined : { flex: 'none', height: stripPx }}>{managerView}</div>
             </section>
+            </>
           )}
         </div>
 
@@ -764,6 +784,7 @@ export function App() {
                   </button>
                 ))}
                 {maximized === 'manager' && <span className="max-badge" title={maxTitle}>maximized</span>}
+                {placeManager}
               </nav>
               <div className="term-host">{managerView}</div>
             </section>

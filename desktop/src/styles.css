@@ -3,6 +3,9 @@
  * `fm-aside` class on <html>, so the very same palette CSS the sidebar uses (src/webview/styles/aside) defines --fm-*
  * here.
  * The terminal keeps VS Code's colours except its background, which is --app-bg.
+ *
+ * Layout: the window is a ground (--app-ground) with rounded panels on it (tasks, session, Manager), --app-gap apart.
+ * The splitters are those gaps. The skin (theme/niebla.css) sets the values; without it the tokens fall back to a dark one.
  */
 :root {
   --app-bg: var(--fm-bg, #111111);
@@ -24,18 +27,25 @@
   --app-primary-hover: color-mix(in srgb, var(--app-primary-bg) 85%, var(--app-text));
   --app-error: var(--fm-bad, #f07167);
   --app-error-bg: color-mix(in srgb, var(--app-error) 14%, var(--app-bg));
+  --app-ground: var(--fm-ground, color-mix(in srgb, var(--app-bg) 55%, #000));
+  --app-accent-soft: var(--fm-accent-soft, color-mix(in srgb, var(--app-accent) 12%, transparent));
+  --app-gap: 10px;
+  --app-radius: 12px;
+  --app-radius-sm: 8px;
+  --app-shadow: 0 1px 2px rgba(30, 37, 51, 0.06), 0 8px 24px rgba(30, 37, 51, 0.06);
+  --app-shadow-pop: 0 1px 3px rgba(30, 37, 51, 0.1), 0 12px 32px rgba(30, 37, 51, 0.16);
   color-scheme: dark;
 }
 html, body, #root { height: 100%; }
 body { background: var(--app-bg); color: var(--app-text); font: var(--vscode-font-weight) var(--vscode-font-size)/1.4 var(--vscode-font-family); overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; }
 code, kbd { font-family: var(--vscode-editor-font-family); }
-kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-border-strong); border-radius: 3px; padding: 0 4px; }
+kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-border-strong); border-radius: 5px; padding: 0 4px; }
 :focus-visible { outline: 1px solid var(--app-focus); outline-offset: -1px; }
 
 
 /* sidebar: VS Code's view header above the extension's own webview */
-.sidebar { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--app-bg); border-right: 1px solid var(--app-border); position: relative; }
+.sidebar { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--app-bg); border-radius: var(--app-radius); box-shadow: var(--app-shadow); overflow: hidden; position: relative; }
 .sidebar-body { flex: 1; min-height: 0; overflow: hidden; }
 .sidebar-webview { height: 100%; position: relative; }
 .host-actions { position: absolute; top: 4px; right: 16px; display: flex; align-items: center; gap: 4px; z-index: 1; }
@@ -43,33 +53,35 @@ kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-b
 .view-title-name { font-size: 11px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
 .view-title-desc { flex: 1; min-width: 0; font-size: 11px; color: var(--app-text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .view-title-actions { display: flex; align-items: center; gap: 2px; }
-.icon-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; font-size: 16px; color: var(--app-text-dim); }
-.icon-btn:hover { background: var(--app-hover); }
-.repo-picker { position: relative; display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; color: var(--app-text); }
+.icon-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--app-radius-sm); font-size: 16px; color: var(--app-text-dim); transition: background-color 0.15s ease, color 0.15s ease; }
+.icon-btn:hover { background: var(--app-hover); color: var(--app-text); }
+.repo-picker { position: relative; display: flex; align-items: center; gap: 2px; height: 28px; padding: 0 8px; border-radius: var(--app-radius-sm); font-size: 12px; color: var(--app-text); transition: background-color 0.15s ease; }
 .repo-picker:hover, .repo-picker:focus-within { background: var(--app-hover); }
 .repo-picker .codicon { font-size: 14px; }
 .repo-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; }
 .repo-picker-label { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.version-banner { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border-strong); border-radius: 4px; font-size: 12px; box-shadow: 0 0 8px 2px rgba(0, 0, 0, 0.45); }
-.version-banner button { background: var(--app-primary-bg); color: var(--app-primary-ink); padding: 2px 10px; border-radius: 2px; border: 1px solid transparent; font-size: 12px; cursor: pointer; }
+.version-banner { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: 12px; box-shadow: var(--app-shadow-pop); }
+.version-banner button { background: var(--app-primary-bg); color: var(--app-primary-ink); padding: 2px 10px; border-radius: 6px; border: 1px solid transparent; font-size: 12px; cursor: pointer; }
 .version-banner button:hover { background: var(--app-primary-hover); }
 .version-banner button:disabled { opacity: .5; cursor: default; }
-.notice { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border-strong); border-radius: 4px; font-size: 12px; box-shadow: 0 0 8px 2px rgba(0, 0, 0, 0.45); }
+.notice { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: var(--app-radius-sm); font-size: 12px; box-shadow: var(--app-shadow-pop); }
 
 /* centre: editor group */
-.centre { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--app-bg); }
-.tabs { display: flex; align-items: stretch; height: 36px; box-sizing: border-box; flex: none; background: color-mix(in srgb, var(--app-bg) 55%, #000); border-bottom: 1px solid var(--app-border); overflow-x: auto; overflow-y: hidden; }
+.centre { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--app-bg); border-radius: var(--app-radius); box-shadow: var(--app-shadow); overflow: hidden; }
+.tabs { display: flex; align-items: center; gap: 4px; height: 44px; box-sizing: border-box; padding: 0 8px; flex: none; background: var(--app-bg); border-bottom: 1px solid var(--app-border); overflow-x: auto; overflow-y: hidden; }
 .tabs::-webkit-scrollbar { height: 3px; }
-.tabs-title { flex: none; display: block; line-height: 35px; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; padding: 0 12px 0 16px; font-weight: 500; color: var(--app-text); border-right: 1px solid var(--app-border); white-space: nowrap; -webkit-user-select: none; user-select: none; cursor: default; }
+.tabs-title { flex: none; display: block; line-height: 30px; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; margin-right: 4px; border-radius: var(--app-radius-sm); font-weight: 600; color: var(--app-text); white-space: nowrap; transition: background-color 0.15s ease; -webkit-user-select: none; user-select: none; cursor: default; }
 /* The task's title opens its Code tab: same look, plus what says "you can click this". */
 .tabs-title-button { cursor: pointer; }
 .tabs-title-button:hover { background: var(--app-hover); }
 .tabs-title-button:focus-visible { outline: 1px solid var(--app-focus); outline-offset: -1px; }
 .review-host[hidden] { display: none; }
-.tab { display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--app-text-faint); background: transparent; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; white-space: nowrap; }
-.tab:hover { color: var(--app-text-dim); }
-/* The selected tab is cut out of the strip: panel background, side borders, no bottom edge, so it joins the terminal below. */
-.tab[data-selected] { color: var(--app-text); background: var(--app-bg); border-color: var(--app-border); box-shadow: inset 0 1px 0 var(--app-accent); }
+.tab { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: var(--app-radius-sm); color: var(--app-text-dim); background: transparent; font-weight: 500; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
+.tab:hover { background: var(--app-hover); color: var(--app-text); }
+/* The selected tab is a tinted pill. */
+.tab[data-selected] { color: var(--app-text); background: var(--app-accent-soft); }
+/* What sits at the far end of a tab strip (where the Manager goes). */
+.tabs-end { margin-left: auto; flex: none; }
 .tab-state { color: var(--app-text-dim); font-size: 11px; font-family: var(--vscode-editor-font-family); }
 .term-host { --term-bg: var(--app-bg); flex: 1; min-height: 0; background: var(--term-bg); padding: 8px 0 0 16px; }
 .term { width: 100%; height: 100%; }
@@ -78,14 +90,14 @@ kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-b
 .term-host .xterm .xterm-viewport, .term-host .xterm .xterm-screen, .term-host .xterm .xterm-scrollable-element { background-color: var(--term-bg) !important; }
 
 /* manager column: the secondary side bar */
-.manager { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--app-bg); border-left: 1px solid var(--app-border); }
+.manager { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--app-bg); border-radius: var(--app-radius); box-shadow: var(--app-shadow); overflow: hidden; }
 .manager .term-host { background: var(--term-bg); }
 .manager-head { display: flex; align-items: center; gap: 8px; height: 36px; box-sizing: border-box; padding: 0 16px; flex: none; color: var(--app-text-dim); border-bottom: 1px solid var(--app-border); }
 .manager-title { flex: 1; font-size: 12px; font-weight: 500; }
 
 .placeholder { height: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; color: var(--app-text-dim); padding: 24px; text-align: center; }
 .placeholder.error { color: var(--app-error); }
-.placeholder button, .dialog button { background: var(--app-primary-bg); color: var(--app-primary-ink); padding: 4px 12px; border-radius: 2px; text-align: center; }
+.placeholder button, .dialog button { background: var(--app-primary-bg); color: var(--app-primary-ink); padding: 4px 12px; border-radius: var(--app-radius-sm); text-align: center; transition: background-color 0.15s ease; }
 .placeholder button:hover, .dialog button:hover { background: var(--app-primary-hover); }
 .dialog button.secondary { background: var(--app-surface-2); color: var(--app-text); }
 .dialog button.secondary:hover { background: var(--app-selected); }
@@ -93,7 +105,7 @@ kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-b
 .empty { max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
 .empty h1 { font-size: 15px; color: var(--app-text); }
 .empty code { background: var(--app-surface-2); color: var(--app-text); padding: 1px 5px; border-radius: 4px; }
-.empty button { background: var(--app-primary-bg); color: var(--app-primary-ink); padding: 6px 14px; border-radius: 2px; border: 1px solid transparent; font-size: 13px; cursor: pointer; }
+.empty button { background: var(--app-primary-bg); color: var(--app-primary-ink); padding: 6px 14px; border-radius: var(--app-radius-sm); border: 1px solid transparent; font-size: 13px; cursor: pointer; }
 .empty button:hover { background: var(--app-primary-hover); }
 .empty button.secondary { background: var(--app-surface-2); color: var(--app-text); }
 .empty button.secondary:hover { background: var(--app-selected); }
@@ -102,18 +114,18 @@ kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-b
 
 /* dialogs: VS Code's quick-input look */
 .dialog-backdrop { position: fixed; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding-top: 15vh; z-index: 10; }
-.dialog { width: 480px; max-width: calc(100% - 32px); padding: 12px; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: 6px; box-shadow: 0 0 8px 2px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; gap: 10px; }
+.dialog { width: 480px; max-width: calc(100% - 32px); padding: 12px; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: var(--app-radius); box-shadow: var(--app-shadow-pop); display: flex; flex-direction: column; gap: 10px; }
 .dialog h2 { font-size: 13px; font-weight: 600; }
 .dialog form { display: flex; flex-direction: column; gap: 10px; }
 .dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--app-text-dim); }
-.dialog input { background: var(--app-bg); color: var(--app-text); border: 1px solid var(--app-border-strong); border-radius: 2px; padding: 4px 6px; font: inherit; }
+.dialog input { background: var(--app-bg); color: var(--app-text); border: 1px solid var(--app-border-strong); border-radius: 6px; padding: 4px 8px; font: inherit; }
 .dialog input:focus { outline: 1px solid var(--app-focus); outline-offset: -1px; }
 .dialog-detail { white-space: pre-wrap; font-size: 12px; color: var(--app-text-dim); }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 6px; }
 
 /* sheets: new task and Settings, centred over a dimmed backdrop */
-.sheet-backdrop { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0, 0, 0, .35); }
-.sheet { width: 100%; max-height: 85vh; display: flex; flex-direction: column; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: 10px; box-shadow: 0 0 8px 2px rgba(0, 0, 0, 0.45); overflow: hidden; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(30, 37, 51, .25); }
+.sheet { width: 100%; max-height: 85vh; display: flex; flex-direction: column; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-border); border-radius: var(--app-radius); box-shadow: var(--app-shadow-pop); overflow: hidden; }
 .sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--app-border); }
 .sheet-title { font-size: 13px; font-weight: 600; }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; }
@@ -130,28 +142,39 @@ kbd { font-size: 11px; color: var(--app-text-dim); border: 1px solid var(--app-b
 .dev-last { padding: 4px 8px; font-size: 11px; color: var(--app-text-dim); min-height: 22px; }
 
 /* shell: title area + panels */
-.shell { height: 100%; display: flex; flex-direction: column; }
+.shell { height: 100%; display: flex; flex-direction: column; background: var(--app-ground); }
 /* Overlay title bar: macOS draws the traffic lights over it (titleBarStyle Overlay), like VS Code's custom title bar. */
-.titlebar { flex: none; height: 32px; position: relative; display: flex; align-items: center; padding: 0 8px 0 78px; background: var(--app-bg); color: var(--app-text); border-bottom: 1px solid var(--app-border); user-select: none; -webkit-user-select: none; }
+.titlebar { flex: none; height: 32px; position: relative; display: flex; align-items: center; padding: 0 8px 0 78px; background: transparent; color: var(--app-text); user-select: none; -webkit-user-select: none; }
 
-.app { flex: 1; min-height: 0; display: flex; }
+.app { flex: 1; min-height: 0; display: flex; padding: 0 var(--app-gap) var(--app-gap); }
+/* A panel that follows another with no splitter between them still keeps the gap. */
+.app > .stage + .manager { margin-left: var(--app-gap); }
+.stage > .float-list + .centre, .stage > .centre + .manager-dock, .stage > .float-list + .manager-dock { margin-top: var(--app-gap); }
+/* The Manager maximized as a column: the stage has nothing to show, so it takes no room. */
+.app > .stage:empty { display: none; }
 .app > .sidebar, .app > .manager { flex: none; }
 .stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .stage > .centre { flex: 1; }
 .manager { min-width: 0; }
 
 /* splitters */
-.splitter { flex: none; position: relative; z-index: 3; background: transparent; transition: background 0.1s; }
-.splitter:hover, .splitter:focus-visible, body[data-resizing] .splitter:active { background: var(--app-focus); outline: none; }
-.splitter-col { width: 5px; margin: 0 -2px 0 -3px; cursor: col-resize; }
-.splitter-row { height: 5px; margin: -3px 0 -2px; cursor: row-resize; }
+/* A splitter is the gap between two panels; hovering or dragging it shows a short grip in the middle. */
+.splitter { flex: none; position: relative; z-index: 3; background: transparent; outline: none; }
+.splitter::after { content: ''; position: absolute; inset: 0; margin: auto; border-radius: 3px; background: var(--app-focus); opacity: 0; transition: opacity 0.15s ease; }
+.splitter:hover::after, .splitter:focus-visible::after, body[data-resizing] .splitter:active::after { opacity: 0.7; }
+.splitter-col { width: var(--app-gap); cursor: col-resize; }
+.splitter-col::after { width: 3px; height: 48px; max-height: 60%; }
+.splitter-row { height: var(--app-gap); cursor: row-resize; }
+.splitter-row::after { height: 3px; width: 48px; max-width: 60%; }
 body[data-resizing='col'] { cursor: col-resize; }
 body[data-resizing='row'] { cursor: row-resize; }
 body[data-resizing] { user-select: none; }
 body[data-resizing] .term-host, body[data-resizing] .sidebar-body { pointer-events: none; }
 
 /* manager strip (Half / Float) */
-.manager-dock { flex: none; display: flex; flex-direction: column; position: relative; background: var(--app-bg); border-top: 1px solid var(--app-border); }
+.manager-dock { flex: none; display: flex; flex-direction: column; position: relative; min-height: 0; background: var(--app-bg); border-radius: var(--app-radius); box-shadow: var(--app-shadow); overflow: hidden; }
+/* Full, with the Manager under the session: it has a height of its own, and always leaves the session some room. */
+.manager-dock[data-place='bottom']:not([data-expanded]) { max-height: calc(100% - 160px); }
 .manager-dock[data-expanded] { flex: 1.5; min-height: 0; }
 .manager-dock .term-host { padding-left: 16px; }
 .strip-head { display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 16px; flex: none; color: var(--app-text-dim); user-select: none; }
@@ -160,11 +183,11 @@ body[data-resizing] .term-host, body[data-resizing] .sidebar-body { pointer-even
 .manager-input { flex: none; margin: 0; border: 0; border-top: 1px solid var(--app-border); padding: 4px 16px; font: 12px var(--vscode-editor-font-family, monospace); background: var(--app-bg); color: var(--app-text); }
 .manager-input:focus { outline: 1px solid var(--app-focus); outline-offset: -1px; }
 .manager-head, .tabs { user-select: none; }
-.max-badge { font-size: 11px; font-family: var(--vscode-editor-font-family); padding: 0 5px; border-radius: 8px; background: var(--app-surface-2); color: var(--app-text); }
+.max-badge { font-size: 11px; font-family: var(--vscode-editor-font-family); padding: 0 6px; border-radius: 100px; background: var(--app-surface-2); color: var(--app-text); }
 
 /* float: compact worktree list */
-.float-list { list-style: none; margin: 0; padding: 4px 6px; flex: none; max-height: 30%; overflow-y: auto; background: var(--app-bg); border-bottom: 1px solid var(--app-border); }
-.float-row { position: relative; display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 8px 0 10px; border-radius: 5px; color: var(--app-text-dim); }
+.float-list { list-style: none; margin: 0; padding: 6px; flex: none; max-height: 30%; overflow-y: auto; background: var(--app-bg); border-radius: var(--app-radius); box-shadow: var(--app-shadow); }
+.float-row { position: relative; display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 8px 0 10px; border-radius: var(--app-radius-sm); color: var(--app-text-dim); transition: background-color 0.15s ease; }
 .float-row + .float-row { margin-top: 1px; }
 .float-row[data-selected] { background: var(--app-selected); color: var(--app-text); }
 .float-row[data-selected]::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--app-accent); }
@@ -190,11 +213,11 @@ body[data-resizing] .term-host, body[data-resizing] .sidebar-body { pointer-even
 .setting-desc { font-size: 12px; line-height: 1.5; color: var(--app-text-dim); margin-bottom: 6px; white-space: pre-wrap; }
 .setting-check { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.5; color: var(--app-text-dim); }
 .setting-check input { margin-top: 3px; }
-.setting-item input:not([type=checkbox]), .setting-item select, .setting-item textarea { width: 100%; box-sizing: border-box; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--app-text); background: var(--app-bg); border: 1px solid var(--app-border-strong); border-radius: 2px; }
+.setting-item input:not([type=checkbox]), .setting-item select, .setting-item textarea { width: 100%; box-sizing: border-box; padding: 4px 6px; font: inherit; font-size: 13px; color: var(--app-text); background: var(--app-bg); border: 1px solid var(--app-border-strong); border-radius: 6px; }
 .setting-item select { background: var(--app-bg); color: var(--app-text); border-color: var(--app-border-strong); }
 .setting-item input:focus, .setting-item select:focus, .setting-item textarea:focus { outline: 1px solid var(--app-focus); outline-offset: -1px; }
 .setting-item textarea { resize: vertical; }
-.settings-host button.secondary { padding: 4px 10px; border-radius: 2px; background: var(--app-surface-2); color: var(--app-text); }
+.settings-host button.secondary { padding: 4px 10px; border-radius: var(--app-radius-sm); background: var(--app-surface-2); color: var(--app-text); }
 .settings-host button.secondary:hover { background: var(--app-selected); }
 
 .settings-tabs { display: flex; gap: 2px; margin: 0 0 12px; border-bottom: 1px solid var(--app-border); }
@@ -212,15 +235,15 @@ body[data-resizing] .term-host, body[data-resizing] .sidebar-body { pointer-even
 
 /* ⌃Tab worktree switcher: a quick-pick look. */
 .switcher-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: center; pointer-events: auto; }
-.switcher { width: 420px; max-width: calc(100vw - 32px); max-height: calc(100vh - 64px); overflow-y: auto; padding: 4px 0; border-radius: 8px;
-  background: var(--app-surface); color: var(--app-text);
-  border: 1px solid var(--app-border); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
-.switcher-row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px; cursor: pointer; }
+.switcher { width: 420px; max-width: calc(100vw - 32px); max-height: calc(100vh - 64px); overflow-y: auto; padding: 6px; border-radius: var(--app-radius);
+  background: var(--app-bg); color: var(--app-text);
+  border: 1px solid var(--app-border); box-shadow: var(--app-shadow-pop); }
+.switcher-row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: var(--app-radius-sm); cursor: pointer; }
 .switcher-row[data-selected] { background: var(--app-selected); color: var(--app-text); }
 .switcher-row:not([data-selected]):hover { background: var(--app-hover); }
 .switcher-name { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .switcher-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.7; font-size: 0.9em; }
-.switcher-foot { position: sticky; bottom: 0; padding: 6px 16px 2px; font-size: 0.85em; opacity: 0.6; background: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.switcher-foot { position: sticky; bottom: 0; padding: 6px 12px 2px; font-size: 0.85em; opacity: 0.6; background: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .switcher-hint { flex: none; opacity: 0.6; font-size: 0.9em; }
 .switcher-row[data-state='permission'] .switcher-name { font-weight: 600; }
 

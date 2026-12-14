@@ -2,6 +2,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './theme/vscode-theme.css';
 import './styles.css';
+// The skin: './theme/darcula.css' (dark) or './theme/niebla.css' (light). With the light one, webviewStyles.ts must say 'vscode-light'.
+import './theme/darcula.css';
 import './sidebar/webviewStyles';
 import { App } from './App';
 import { DevSidebar } from './sidebar/DevSidebar';
@@ -13,6 +15,8 @@ import { TerminalsProvider } from './terminals';
 import { installLogging } from './log';
 
 installLogging();
+// The palette class the chrome and the skin (theme/niebla.css) hang from: set before the first paint, on every page (the dev ones too).
+document.documentElement.classList.add('fm-aside');
 
 // `/?dev=sidebar`: the sidebar alone on a fixed sample state (see sidebar/DevSidebar.tsx).
 const devMode = new URLSearchParams(location.search).get('dev');

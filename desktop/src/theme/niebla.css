@@ -1,0 +1,164 @@
+/*
+ * "Niebla": the app's skin. A cool light ground with white panels floating on it, one indigo accent.
+ *
+ * It only sets values: the --fm-* palette the chrome and the sidebar paint from (styles.css, the shared webview
+ * styles), the --vscode-* variables the panels and the terminal read (vscode-theme.css is the dark default), and the
+ * palettes of the new-task and review panels. `:root.fm-aside` outranks every place those are defined.
+ * The terminal's contents are the agent's own: only its background, text colour and ANSI palette come from here.
+ */
+:root.fm-aside,
+:root.fm-aside .fm-aside {
+  --fm-ground: #e9edf3;
+  --fm-bg: #ffffff;
+  --fm-surface: #f5f7fa;
+  --fm-selected: #eef0fb;
+  --fm-text: #1e2533;
+  --fm-text-dim: #566074;
+  --fm-text-faint: #6b7588;
+  --fm-border: #e4e8ef;
+  --fm-border-strong: #d3dae4;
+  --fm-hover: rgba(30, 37, 51, 0.05);
+  --fm-radius: 10px; --fm-radius-sm: 8px; --fm-btn-radius: 8px;
+
+  --fm-accent: #4453c8;
+  --fm-accent-text: #4453c8;
+  --fm-accent-ink: #ffffff;
+  --fm-accent-soft: rgba(68, 83, 200, 0.1);
+  --fm-accent-border: rgba(68, 83, 200, 0.35);
+  --fm-primary-bg: #4453c8;
+  --fm-primary-ink: #ffffff;
+
+  /* "Needs you" is the one warm colour, so it is the first thing the eye finds. */
+  --fm-needs: #b4530a;
+  --fm-needs-ink: #ffffff;
+  --fm-needs-text: #9a4508;
+  --fm-ok: #1a7f4b;
+  --fm-warn: #9a6700;
+  --fm-bad: #c4321f;
+  --fm-review: #2b5fc7;
+  --fm-working: #1a7f4b;
+  --fm-idle: #a7b0bf;
+  --fm-add: #1a7f4b;
+  --fm-del: #c4321f;
+}
+
+:root.fm-aside {
+  color-scheme: light;
+
+  --vscode-foreground: #1e2533;
+  --vscode-descriptionForeground: #566074;
+  --vscode-disabledForeground: #8a93a3;
+  --vscode-errorForeground: #c4321f;
+  --vscode-editorWarning-foreground: #9a6700;
+  --vscode-focusBorder: #4453c8;
+  --vscode-widget-shadow: rgba(30, 37, 51, 0.16);
+  --vscode-widget-border: #d3dae4;
+  --vscode-textLink-foreground: #4453c8;
+  --vscode-textLink-activeForeground: #2f3a9e;
+  --vscode-textPreformat-foreground: #1e2533;
+  --vscode-textPreformat-background: rgba(30, 37, 51, 0.06);
+  --vscode-keybindingLabel-background: rgba(30, 37, 51, 0.06);
+  --vscode-keybindingLabel-foreground: #566074;
+  --vscode-keybindingLabel-border: #d3dae4;
+  --vscode-keybindingLabel-bottomBorder: #d3dae4;
+
+  --vscode-button-background: #4453c8;
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-border: transparent;
+  --vscode-input-background: #f5f7fa;
+  --vscode-input-foreground: #1e2533;
+  --vscode-input-border: #d3dae4;
+  --vscode-dropdown-background: #ffffff;
+  --vscode-dropdown-foreground: #1e2533;
+  --vscode-dropdown-border: #d3dae4;
+  --vscode-checkbox-background: #ffffff;
+  --vscode-checkbox-foreground: #1e2533;
+  --vscode-checkbox-border: #d3dae4;
+  --vscode-badge-background: #e4e8ef;
+  --vscode-badge-foreground: #1e2533;
+
+  --vscode-sideBar-background: #ffffff;
+  --vscode-sideBar-border: #e4e8ef;
+  --vscode-panel-border: #e4e8ef;
+  --vscode-list-hoverBackground: rgba(30, 37, 51, 0.05);
+  --vscode-list-activeSelectionBackground: #eef0fb;
+  --vscode-list-activeSelectionForeground: #1e2533;
+  --vscode-list-inactiveSelectionBackground: #f1f3f7;
+  --vscode-menu-background: #ffffff;
+  --vscode-menu-foreground: #1e2533;
+  --vscode-menu-border: #d3dae4;
+  --vscode-notifications-background: #ffffff;
+  --vscode-notifications-foreground: #1e2533;
+  --vscode-notifications-border: #d3dae4;
+  --vscode-scrollbarSlider-background: rgba(30, 37, 51, 0.18);
+  --vscode-scrollbarSlider-hoverBackground: rgba(30, 37, 51, 0.3);
+  --vscode-scrollbarSlider-activeBackground: rgba(30, 37, 51, 0.4);
+
+  --vscode-editor-background: #ffffff;
+  --vscode-editor-foreground: #1e2533;
+  --vscode-editor-selectionBackground: #cfd6f5;
+  --vscode-editorLineNumber-foreground: #8a93a3;
+  --vscode-editorWidget-background: #ffffff;
+  --vscode-editorWidget-border: #d3dae4;
+  --vscode-breadcrumb-background: #ffffff;
+  --vscode-diffEditor-insertedLineBackground: rgba(26, 127, 75, 0.12);
+  --vscode-diffEditor-removedLineBackground: rgba(196, 50, 31, 0.1);
+  --vscode-diffEditor-insertedTextBackground: rgba(26, 127, 75, 0.28);
+  --vscode-diffEditor-removedTextBackground: rgba(196, 50, 31, 0.24);
+  --vscode-diffEditorGutter-insertedLineBackground: rgba(26, 127, 75, 0.2);
+  --vscode-diffEditorGutter-removedLineBackground: rgba(196, 50, 31, 0.18);
+  --vscode-gitDecoration-addedResourceForeground: #1a7f4b;
+  --vscode-gitDecoration-modifiedResourceForeground: #9a6700;
+  --vscode-gitDecoration-deletedResourceForeground: #c4321f;
+  --vscode-gitDecoration-renamedResourceForeground: #8b3fc9;
+
+  /* The terminal: dark-on-light text, and an ANSI palette that stays readable on white. */
+  --vscode-terminal-foreground: #1e2533;
+  --vscode-terminalCursor-foreground: #4453c8;
+  --vscode-terminalCursor-background: #ffffff;
+  --vscode-terminal-selectionBackground: #cfd6f5;
+  --vscode-terminal-inactiveSelectionBackground: #e3e7f2;
+  --vscode-terminal-ansiBlack: #1e2533;
+  --vscode-terminal-ansiRed: #c4321f;
+  --vscode-terminal-ansiGreen: #1a7f4b;
+  --vscode-terminal-ansiYellow: #9a6700;
+  --vscode-terminal-ansiBlue: #2b5fc7;
+  --vscode-terminal-ansiMagenta: #8b3fc9;
+  --vscode-terminal-ansiCyan: #0f7b8a;
+  --vscode-terminal-ansiWhite: #566074;
+  --vscode-terminal-ansiBrightBlack: #6b7588;
+  --vscode-terminal-ansiBrightRed: #d7402b;
+  --vscode-terminal-ansiBrightGreen: #17905a;
+  --vscode-terminal-ansiBrightYellow: #b07a00;
+  --vscode-terminal-ansiBrightBlue: #3b73e0;
+  --vscode-terminal-ansiBrightMagenta: #a05ae0;
+  --vscode-terminal-ansiBrightCyan: #1291a3;
+  --vscode-terminal-ansiBrightWhite: #1e2533;
+}
+
+/* The new-task sheet and the review panel keep their own palettes: the same skin for both. */
+:root.fm-aside .nt-aside {
+  --nt-bg: #ffffff; --nt-fg: #1e2533; --nt-dim: #566074; --nt-faint: #6b7588;
+  --nt-card: #f5f7fa; --nt-border: #e4e8ef; --nt-hover: rgba(30, 37, 51, 0.05);
+  --nt-pop: #ffffff; --nt-pop-border: #d3dae4;
+  --nt-error: #c4321f;
+  --nt-radius: 12px; --nt-chip-radius: 8px; --nt-btn-radius: 8px;
+  --nt-accent: #4453c8; --nt-accent-ink: #ffffff; --nt-accent-text: #4453c8;
+}
+:root.fm-aside .rv-root {
+  --rv-accent: #4453c8;
+  --rv-accent-ink: #ffffff;
+  --rv-accent-text: #4453c8;
+  --rv-accent-soft: rgba(68, 83, 200, 0.1);
+  --rv-accent-border: rgba(68, 83, 200, 0.35);
+  --rv-radius: 10px;
+}
+
+/* The task list: softer rows, the selected one a tinted pill rather than an outlined box. */
+:root.fm-aside .as-row,
+:root.fm-aside .as-row-main { border-radius: 10px; }
+:root.fm-aside .as-row { transition: background-color 0.15s ease; }
+:root.fm-aside .as-row[data-selected] { border-color: transparent; }
+
+/* The logo keeps the brand's lime in every skin. */
+:root.fm-aside .as-mark { background: #c8ff00; color: #0a0a0a; }

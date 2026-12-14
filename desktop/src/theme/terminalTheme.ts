@@ -41,6 +41,8 @@ export function terminalOptions(get: (cssVar: string) => string): ITerminalOptio
     lineHeight: 1,
     cursorBlink: false,
     cursorStyle: 'block',
+    // The agents paint their own greys (dimmed text, hints): xterm lifts any text below this contrast against the background.
+    minimumContrastRatio: 7,
     theme: xtermTheme(get),
   };
 }

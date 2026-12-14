@@ -126,7 +126,24 @@ export function defineStackTheme(): void {
   set('editorStickyScroll.background', '--app-bg');
   set('scrollbarSlider.background', '--app-hover');
   set('focusBorder', '--app-focus');
-  monaco.editor.defineTheme('stack', { base: 'vs-dark', inherit: true, rules: [], colors });
+  // The base follows the skin: the token colours of `vs` on a light chrome, of `vs-dark` on a dark one.
+  const light = css.getPropertyValue('color-scheme').trim() === 'light';
+  // Darcula's own token colours; any other skin keeps the base's.
+  const rules = css.getPropertyValue('--app-skin').trim() === 'darcula' ? [
+    { token: 'keyword', foreground: 'CC7832' },
+    { token: 'string', foreground: '6A8759' },
+    { token: 'regexp', foreground: '6A8759' },
+    { token: 'number', foreground: '6897BB' },
+    { token: 'comment', foreground: '808080' },
+    { token: 'annotation', foreground: 'BBB529' },
+    { token: 'constant', foreground: '9876AA' },
+    { token: 'type', foreground: 'EEF1F5' },
+    { token: 'tag', foreground: 'E8BF6A' },
+    { token: 'attribute.name', foreground: 'BABABA' },
+    { token: 'attribute.value', foreground: 'A5C261' },
+    { token: 'delimiter', foreground: 'EEF1F5' },
+  ] : [];
+  monaco.editor.defineTheme('stack', { base: light ? 'vs' : 'vs-dark', inherit: true, rules, colors });
 }
 
 export { monaco };
