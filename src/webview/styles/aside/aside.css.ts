@@ -129,7 +129,8 @@ body.vscode-high-contrast .fm-aside, body.vscode-high-contrast-light .fm-aside {
   width: 100%; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: start;
   padding: 12px 8px; border: 0; border-radius: 6px; background: transparent; text-align: left;
 }
-.as-row:not([data-selected]) .as-row-main:hover { background: var(--fm-hover); }
+/* The whole row, so actions under it (Forget, Resume, Setup) sit inside the highlight. */
+.as-row:not([data-selected]):hover { background: var(--fm-hover); }
 .as-dot-wrap { height: 18px; display: flex; align-items: center; justify-content: center; }
 .as-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .as-name { font-weight: 500; color: var(--fm-text); }
