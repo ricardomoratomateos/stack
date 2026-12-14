@@ -87,7 +87,7 @@ body.vscode-high-contrast .fm-aside, body.vscode-high-contrast-light .fm-aside {
   --fm-idle: var(--vscode-foreground);
 }
 
-.as-brand { flex: none; height: 36px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-sideBar-border, var(--fm-border))); }
+.as-brand { flex: none; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-sideBar-border, var(--fm-border))); }
 .as-mark { width: 20px; height: 20px; flex: none; border-radius: 4px; background: var(--fm-accent); display: flex; align-items: center; justify-content: center; color: var(--fm-accent-ink, #0a0a0a); }
 .as-wordmark { font-weight: 600; letter-spacing: -.01em; }
 .as-sub { font-family: var(--fm-mono); font-size: 11px; color: var(--fm-text-faint); }
