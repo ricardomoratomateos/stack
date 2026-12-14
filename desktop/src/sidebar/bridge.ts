@@ -12,6 +12,7 @@
 import { PROVIDER_IDS, PROVIDER_INSTALL, type ProviderId } from '@core/ports/IAgentProvider';
 import type { StackState, WebMessage, WorktreeItem } from '@core/webview/types';
 import type { Snapshot } from '../stackd/api';
+import { contextByWorktree } from '@core/usage/context';
 
 /** The state message the extension posts to its webview. */
 export function toSidebarState(
@@ -20,8 +21,17 @@ export function toSidebarState(
 ): StackState | null {
   const repo = snapshot?.repos.find((r) => r.repoRoot === opts.repoRoot) ?? snapshot?.repos[0];
   if (!repo) return null;
+  const ctx = contextByWorktree(snapshot?.usage);
+  const withContext = (wt: WorktreeItem): WorktreeItem => {
+    const live = wt.sessions.some((x) => x.kind === 'agent' && x.state !== 'terminated');
+    return ctx[wt.id] !== undefined && live ? { ...wt, context: ctx[wt.id] } : wt;
+  };
   return {
     ...repo.state,
+    ...(Object.keys(ctx).length > 0 ? {
+      worktrees: repo.state.worktrees.map(withContext),
+      ...(repo.state.controlSession ? { controlSession: withContext(repo.state.controlSession) } : {}),
+    } : {}),
     host: 'desktop',
     activeWorktreeId: opts.activeWorktreeId ?? repo.state.activeWorktreeId,
     ...(opts.defaultProvider ? { defaultProvider: opts.defaultProvider } : {}),

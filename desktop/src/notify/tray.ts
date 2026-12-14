@@ -46,6 +46,19 @@ export function needsOf(snapshot: Snapshot | null): Need[] {
     }));
 }
 
+/** From this 5-hour percent the menu-bar item turns to the warning glyph. */
+export const TRAY_WARN = 80;
+
+/**
+ * The 5-hour session next to the icon: "◔ 32%", or "⚠︎ 85%" from 80% (a macOS menu-bar title cannot be
+ * coloured, so the glyph carries the amber). Empty when no limit is known.
+ */
+export function usageTitle(snapshot: Snapshot | null): string {
+  const p = snapshot?.usage?.limits?.fiveHour?.percent;
+  if (p === undefined || !Number.isFinite(p)) return '';
+  return `${p >= TRAY_WARN ? '⚠︎' : '◔'} ${Math.round(p)}%`;
+}
+
 export function trayModel(snapshot: Snapshot | null, dnd: boolean): TrayModel {
   const all = rows(snapshot);
   const entry = (r: Row): TrayEntry => {
@@ -54,5 +67,6 @@ export function trayModel(snapshot: Snapshot | null, dnd: boolean): TrayModel {
   };
   const needs = all.filter((r) => r.d.group === 'needs').map(entry);
   const review = all.filter((r) => r.d.group === 'review').map(entry);
-  return { title: `◆ ${needs.length}  ◇ ${review.length}`, needs, review, dnd };
+  const usage = usageTitle(snapshot);
+  return { title: `◆ ${needs.length}  ◇ ${review.length}${usage ? `  ${usage}` : ''}`, needs, review, dnd };
 }

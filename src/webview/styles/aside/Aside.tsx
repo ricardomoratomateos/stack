@@ -141,6 +141,7 @@ function Row({ d, selected, now, state, select, drag }: {
         <span className="as-body">
           <span className="fm-name-row">
             <span className="as-name fm-ellipsis" title={wt.branch}>{d.name}</span>
+            {wt.context !== undefined && wt.context >= 80 && <span className="as-ctx" title="Context almost full; the agent will compact soon" aria-label={`Context ${wt.context}% full; the agent will compact soon`}>ctx {wt.context}%</span>}
             {wt.ticket && <TicketChip worktreeId={wt.id} ticket={wt.ticket} />}
           </span>
           <span className="as-line fm-ellipsis">

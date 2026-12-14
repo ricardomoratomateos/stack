@@ -21,6 +21,24 @@ describe('toSidebarState', () => {
   });
 });
 
+describe('toSidebarState: context chip', () => {
+  const usage = (rows: Array<[string, number]>) => ({ tasks: rows.map(([worktreeId, contextPercent]) => ({ key: worktreeId, worktreeId, contextPercent })) }) as never;
+  const live = state.worktrees.find((w) => w.sessions.some((x) => x.kind === 'agent' && x.state !== 'terminated'))!;
+  const withUsage = (rows: Array<[string, number]>): Snapshot => ({ ...snapshot, usage: usage(rows) });
+
+  it('marks a task whose live agent has 80% or more of its context used', () => {
+    const s = toSidebarState(withUsage([[live.id, 86]]), { repoRoot: '/r' })!;
+    expect(s.worktrees.find((w) => w.id === live.id)!.context).toBe(86);
+    expect(s.worktrees.filter((w) => w.context !== undefined)).toHaveLength(1);
+  });
+  it('leaves it off below 80%, for tasks without a live agent, and without usage', () => {
+    expect(toSidebarState(withUsage([[live.id, 79]]), { repoRoot: '/r' })!.worktrees.some((w) => w.context !== undefined)).toBe(false);
+    const dead = state.worktrees.find((w) => !w.sessions.some((x) => x.kind === 'agent' && x.state !== 'terminated'));
+    if (dead) expect(toSidebarState(withUsage([[dead.id, 95]]), { repoRoot: '/r' })!.worktrees.find((w) => w.id === dead.id)!.context).toBeUndefined();
+    expect(toSidebarState(snapshot, { repoRoot: '/r' })!.worktrees.some((w) => w.context !== undefined)).toBe(false);
+  });
+});
+
 describe('translate', () => {
   it('selecting worktrees and sessions shows them in the centre', () => {
     expect(translate({ type: 'selectWorktree', worktreeId: 'rev' }, ctx)).toEqual({ kind: 'select', worktreeId: 'rev' });

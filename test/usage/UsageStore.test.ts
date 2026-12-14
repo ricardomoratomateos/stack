@@ -291,4 +291,40 @@ describe('UsageStore', () => {
     expect(v.limits?.fiveHour?.percent).toBe(50);
     expect(v.tasks[0].worktreeId).toBe('a');
   });
+
+  describe('run-out notice', () => {
+    const pace = (store: UsageStore, advance: (ms: number) => void, resets = T0 + 5 * 3600_000) => {
+      store.ingest(payload({ five: 50, resets }));
+      advance(30 * 60_000);
+      store.ingest(payload({ five: 60, resets })); // +10 points per 30 min: runs out in 120 min
+    };
+    it('is quiet while the end is more than 30 minutes away, then fires once per window', () => {
+      const { store, advance } = setup();
+      pace(store, advance);
+      expect(store.takeRunOutNotice()).toBeNull(); // 120 min away
+      advance(20 * 60_000);
+      store.ingest(payload({ five: 80, resets: T0 + 5 * 3600_000 })); // 20 points in 20 min: out in 20 min
+      const at = store.takeRunOutNotice();
+      expect(at).toBe(T0 + 70 * 60_000);
+      expect(store.takeRunOutNotice()).toBeNull(); // once
+    });
+    it('never fires when the window resets first, and fires again in the next window', () => {
+      const a = setup();
+      pace(a.store, a.advance, T0 + 60 * 60_000); // would end after the reset
+      a.advance(10 * 60_000);
+      a.store.ingest(payload({ five: 65, resets: T0 + 60 * 60_000 }));
+      expect(a.store.takeRunOutNotice()).toBeNull();
+
+      const b = setup();
+      b.store.ingest(payload({ five: 80, resets: T0 + 3600_000 }));
+      b.advance(10 * 60_000);
+      b.store.ingest(payload({ five: 90, resets: T0 + 3600_000 })); // 10 points / 10 min: out in 10 min
+      expect(b.store.takeRunOutNotice()).not.toBeNull();
+      b.advance(2 * 3600_000);
+      b.store.ingest(payload({ five: 40, resets: T0 + 6 * 3600_000 }));
+      b.advance(10 * 60_000);
+      b.store.ingest(payload({ five: 60, resets: T0 + 6 * 3600_000 })); // 20 points / 10 min
+      expect(b.store.takeRunOutNotice()).not.toBeNull();
+    });
+  });
 });

@@ -539,6 +539,12 @@ export class StackDaemon {
       if (this.usage.takeGuardNotice(guard)) {
         this.sendNotice(`Claude's 5-hour usage reached ${guard}%: Stack won't start new tasks or agents until it resets.`);
       }
+      const runsOut = this.usage.takeRunOutNotice();
+      if (runsOut !== null && this.global.get().notifyOnAttention) {
+        // The notification path (osascript) has no buttons, and there is no "pause" yet: the text points at Usage.
+        const at = new Date(runsOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        this.sendNotice(`Claude session runs out at ${at}. Open Usage (the chart icon on the right edge) to see where it goes.`);
+      }
       this.usageChanged();
     }
     return statuslineText(e.payload) || undefined;

@@ -102,4 +102,22 @@ describe('stackd usage (statusLine reporter)', () => {
     await boot();
     expect(daemon.snapshot().usage.limits?.fiveHour?.percent).toBe(50);
   });
+
+  it('notifies once per window when the 5-hour limit is about to run out', async () => {
+    fs.mkdirSync(configDir, { recursive: true });
+    const url = await boot();
+    const now = Date.now();
+    const at = (five: number, t: number) => ({ ...payload(five), rate_limits: { five_hour: { used_percentage: five, resets_at: Math.floor((now + 3 * 3600_000) / 1000) } } });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(now);
+      await postStatusline(url, at(70, now));
+      vi.setSystemTime(now + 10 * 60_000);
+      await postStatusline(url, at(80, now)); // 10 points / 10 min: out in 20 min
+      await postStatusline(url, at(81, now));
+    } finally { vi.useRealTimers(); }
+    const runOut = notices.filter((n) => /runs out at/.test(n));
+    expect(runOut).toHaveLength(1);
+    expect(runOut[0]).toMatch(/Open Usage/);
+  });
 });

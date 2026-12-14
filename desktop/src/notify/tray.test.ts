@@ -13,6 +13,17 @@ const asking = (id: string, since: number) => wt(id, {
   sessions: [{ name: 'claude', kind: 'agent', state: 'permission', attention: 'Bash: npm test', index: 2 }],
 });
 
+describe('tray: the 5-hour session next to the icon', () => {
+  const withLimit = (percent: number | undefined): Snapshot => ({ ...snap([]), usage: { limits: percent === undefined ? null : { fiveHour: { percent }, seenAt: 1 } } as never });
+  it('shows ◔ and the percent, the warning glyph from 80%, and nothing when no limit is known', () => {
+    expect(trayModel(withLimit(32), false).title).toBe('◆ 0  ◇ 0  ◔ 32%');
+    expect(trayModel(withLimit(79.6), false).title).toBe('◆ 0  ◇ 0  ◔ 80%');
+    expect(trayModel(withLimit(85), false).title).toBe('◆ 0  ◇ 0  ⚠︎ 85%');
+    expect(trayModel(withLimit(undefined), false).title).toBe('◆ 0  ◇ 0');
+    expect(trayModel(snap([]), false).title).toBe('◆ 0  ◇ 0');
+  });
+});
+
 describe('tray', () => {
   it('counts needs and review and offers Allow for permission prompts', () => {
     const s = snap([asking('a', 2), wt('b', { review: { summary: 'x', at: 1 }, sessions: [{ name: 'claude', kind: 'agent', state: 'waiting', index: 0 }] }), wt('c')]);

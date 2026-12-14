@@ -38,6 +38,7 @@ interface Persisted {
   day?: { date: string; tokens: number; input: number; cacheCreation: number; cacheRead: number };
   samples: Array<{ t: number; pct: number }>;
   guardNotified?: number;
+  runOutNotified?: number;
 }
 
 export interface IngestContext {
@@ -85,7 +86,7 @@ export class UsageStore {
   private data: Persisted;
   private timer?: ReturnType<typeof setTimeout>;
 
-  constructor(private readonly kv?: KeyValueStore, private readonly clock: () => number = Date.now) {
+  constructor(private readonly kv?: KeyValueStore, private readonly clock: () => number = () => Date.now()) {
     const saved = kv?.get<Partial<Persisted>>(KEY, {}) ?? {};
     this.data = {
       sessions: Object.fromEntries(Object.entries(saved.sessions ?? {}).map(([id, r]) => {
@@ -100,6 +101,7 @@ export class UsageStore {
       day: saved.day,
       samples: saved.samples ?? [],
       guardNotified: saved.guardNotified,
+      runOutNotified: saved.runOutNotified,
     };
   }
 
@@ -263,6 +265,20 @@ export class UsageStore {
     this.data.guardNotified = window;
     this.schedule();
     return true;
+  }
+
+  /**
+   * When the 5-hour limit will run out (epoch ms), once per window, the first time that is within `withinMs`
+   * (and before the window resets: runsOutAt() is null otherwise). null the rest of the time.
+   */
+  takeRunOutNotice(withinMs: number = 30 * 60_000): number | null {
+    const at = this.runsOutAt();
+    if (at === null || at - this.clock() > withinMs) return null;
+    const window = this.fiveHour(this.clock())?.resetsAt ?? 0;
+    if (this.data.runOutNotified === window) return null;
+    this.data.runOutNotified = window;
+    this.schedule();
+    return at;
   }
 
   guardActive(threshold: number): boolean {

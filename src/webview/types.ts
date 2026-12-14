@@ -71,6 +71,8 @@ export interface WorktreeItem {
    * conversation is known: this agent can be resumed. The row offers "Resume".
    */
   resume?: ProviderId;
+  /** The agent's context window is this full (percent), set only from 80: the row shows a "ctx" chip. Desktop only. */
+  context?: number;
 }
 
 export interface TicketItem {

@@ -1,7 +1,7 @@
 {
   "name": "stack-agents",
   "description": "Stack's Node side: the stackd daemon and the MCP bridge the desktop app (desktop/) bundles. Runs parallel AI coding agents (Claude Code, opencode) across git worktrees, each in its own tmux session.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "license": "MIT",
   "homepage": "https://github.com/ricardomoratomateos/stack#readme",

@@ -133,6 +133,7 @@ body.vscode-high-contrast .fm-aside, body.vscode-high-contrast-light .fm-aside {
 .as-row:not([data-selected]):hover { background: var(--fm-hover); }
 .as-dot-wrap { height: 18px; display: flex; align-items: center; justify-content: center; }
 .as-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.as-ctx { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10px; line-height: 16px; font-family: var(--fm-mono); color: var(--fm-needs-ink); background: var(--fm-warn, #bbb529); }
 .as-name { font-weight: 500; color: var(--fm-text); }
 .as-row[data-group='idle'] .as-name, .as-row[data-group='missing'] .as-name { color: var(--fm-text-dim); }
 .as-row[data-group='missing'] .as-name { text-decoration: line-through; }
