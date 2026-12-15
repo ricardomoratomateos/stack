@@ -1,5 +1,7 @@
 # Usage tab (Manager) — plan
 
+> Status: done (9fbc8f4, 65896c1). It became a panel opened from the icon rail rather than a Manager tab; the menu-bar widget (f7a3d99) reads the same data. Kept as the design record.
+
 Goal: a "Usage" tab in the Manager showing the Claude plan quota and per-task token use, live.
 
 ## Data source: Claude Code's statusLine

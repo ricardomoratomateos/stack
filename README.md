@@ -8,7 +8,7 @@ Stack runs AI coding agents (Claude Code, opencode) in parallel, one task per gi
 It has two parts:
 
 - **stackd**, a background process per user (`dist/stackd.js`). It owns the tasks, receives the agents' hooks, serves the MCP tools and a local API on `~/.config/stack/stackd.sock`. Agents run in tmux, not in stackd, so they keep working when stackd or the app restarts.
-- **Stack.app**, the macOS desktop app (`desktop/`). It shows tasks, agent terminals, the Manager, notifications and a menu-bar item. It starts stackd when it opens.
+- **Stack.app**, the macOS desktop app (`desktop/`). It shows tasks, agent terminals, the Manager, notifications, your Claude plan quota (the Usage panel) and a menu-bar widget. It starts stackd when it opens.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ You can also run stackd without the app: `node dist/stackd.js serve`. `node dist
 
 1. **Add repository** (repository picker in the sidebar), then **+ New task**. Give it a name and a description, pick the base branch and the agent. Stack creates the branch and worktree, runs your setup script, and starts the agent with your description.
 2. Watch the sidebar. Each task is in one of these groups: *working*, *needs you* (a permission prompt or a question, with the command shown), *ready for review*, or *idle*. `⌘⇧J` jumps to the next task that needs you.
-3. Answer in the agent's terminal, or click **Allow** in the Float list or the menu-bar menu. Allow only sends the answer while that exact prompt is still on the agent's screen.
+3. Answer in the agent's terminal, or click **Allow** in the Float list or the menu-bar item's right-click menu. Allow only sends the answer while that exact prompt is still on the agent's screen.
 4. Open **Review** on a finished task. Leave comments on lines, then **Send to agent**.
 5. Merge your branch as usual, then delete the task. Stack first checks the worktree and lists anything you would lose (uncommitted files, commits not pushed, or not in the base branch when the branch was never pushed).
 6. After a reboot, a task whose tmux session is gone shows **Resume**, which reopens the agent's conversation.

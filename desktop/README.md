@@ -1,6 +1,6 @@
 # Stack desktop
 
-A native macOS window for Stack: worktrees, agent terminals, a Manager strip, notifications, a menu-bar item. It is a client of `stackd`, the Stack core (see the [root README](../README.md)).
+A native macOS window for Stack: worktrees, agent terminals, a Manager strip, notifications, Claude usage, a menu-bar widget. It is a client of `stackd`, the Stack core (see the [root README](../README.md)).
 
 ## Prerequisites (fresh Mac)
 
@@ -15,7 +15,6 @@ A native macOS window for Stack: worktrees, agent terminals, a Manager strip, no
 
 ```sh
 git clone https://github.com/ricardomoratomateos/stack.git && cd stack
-git checkout v1
 npm install                    # root: stackd, MCP bridge
 npm --prefix desktop install   # desktop: Vite/React UI + Tauri CLI
 . "$HOME/.cargo/env"
@@ -49,14 +48,14 @@ cp -R desktop/target/release/bundle/macos/Stack.app /Applications/
 
 First open: right-click, **Open**, then **Open** again. If macOS says "damaged": `xattr -dr com.apple.quarantine /Applications/Stack.app`.
 
-Tests: `npm test` (root and `desktop/`); `cargo test` from `desktop/` for the Rust side.
+Tests: `npm test` (root and `desktop/`); `cargo test` from `desktop/` for the Rust side. CI runs the root's `npm run typecheck` and `npm run test:coverage`, whose thresholds in `vitest.config.ts` are a floor at the current coverage: raise them as tests are added.
 
 ## stackd
 
 When the app opens and no daemon answers, it starts one: through the login agent below when it is installed (`launchctl kickstart`), else as one detached run (until you log out or reboot). If that fails, the app says why and offers:
 
 - **Start stackd now**: the same start, again.
-- **Start stackd at login**: installs a launchd user agent (`~/Library/LaunchAgents/dev.stack.stackd.plist`, runs at login, restarts after a crash, log in `~/.config/stack/stackd.log`). The same switch is in the menu-bar menu; turning it off unloads and removes the agent.
+- **Start stackd at login**: installs a launchd user agent (`~/Library/LaunchAgents/dev.stack.stackd.plist`, runs at login, restarts after a crash, log in `~/.config/stack/stackd.log`). The same switch is in the menu-bar item's right-click menu; turning it off unloads and removes the agent.
 
 stackd reports its version (the root `package.json`'s, baked in by esbuild); the app, built from the same file, compares. A daemon from another build (the app was updated while stackd kept running) gets a banner, **stackd is an older version — Restart**: the app stops that process (SIGTERM) and starts its own, as above. Agents are not interrupted: they run in tmux sessions, which belong to the tmux server, not to stackd; the new daemon reattaches to them.
 
@@ -99,7 +98,16 @@ Global (anywhere): `⌃⌥⌘J` next needing you, `⌃⌥⌘M` Manager, `⌃⌥�
 - **Half**: snaps to the left/right half of the screen, narrow sidebar, the Manager as a bottom strip with its last lines.
 - **Float**: always-on-top compact list; Allow a permission prompt straight from it.
 
-Notifications ("needs you") have no action buttons for now (no Developer ID): clicking one focuses that session; Allow lives in the Float list and the menu-bar menu.
+Notifications ("needs you") have no action buttons for now (no Developer ID): clicking one focuses that session; Allow lives in the Float list and the menu-bar item's right-click menu.
+
+## Menu bar and usage
+
+- **Menu-bar item**: a ring with the 5-hour session percent. Beside it, the number of tasks that need you, else the percent (from 80%, also the hour it runs out: `85% · 7:40`).
+- **Left click**: a small widget (`desktop/tray.html`, `src/tray/`): the session and week quota, a bar split by task, one row per task that needs you, works, awaits review or spent this window (outer ring: its share of the session; inner ring: its context, red from 80%), the idle rest counted in one line, and an input that sends to the Manager's agent. Click a row to open that task. It hides when it loses focus.
+- **Right click**: the native menu: tasks that need you (with Allow) and ready for review, Show Stack, Manager, Full / Half / Float, Settings, Do not disturb, Start stackd at login, Quit.
+- **Usage panel**: the second icon of the rail on the window's right edge. Quota, tokens per 15 minutes by task, a per-task table, and the 90% guard switch.
+
+The numbers come from Claude Code's status line: stackd installs a small reporter as `statusLine` in `~/.claude/settings.json` (wrapping yours, if you had one). Plan limits appear only for claude.ai subscriptions.
 
 ## Troubleshooting
 
