@@ -33,7 +33,7 @@ jobs:
       # ESLint config anywhere in the repo, so the script fails before linting
       # a single file. Adding one (and fixing whatever it finds) is its own job.
 
-      # test:coverage, not test — `vitest run` ignores the 100% thresholds
+      # test:coverage, not test — `vitest run` ignores the coverage thresholds
       # declared in vitest.config.ts, so the gate was decorative.
       - run: npm run test:coverage
 
