@@ -61,3 +61,16 @@ describe('worktreeActions', () => {
     ]);
   });
 });
+
+describe('the delete action while its plan is being read', () => {
+  it('spins and cannot be pressed again', () => {
+    const del = worktreeActions(wt({ preparingDelete: true })).find((a) => a.id === 'delete')!;
+    expect(del).toMatchObject({ icon: 'loading', busy: true, disabled: true, label: 'Checking the task before deleting…' });
+  });
+  it('is the plain trash otherwise', () => {
+    const del = worktreeActions(wt()).find((a) => a.id === 'delete')!;
+    expect(del).toMatchObject({ icon: 'trash', label: 'Delete task' });
+    expect(del.busy).toBeFalsy();
+    expect(del.disabled).toBeFalsy();
+  });
+});

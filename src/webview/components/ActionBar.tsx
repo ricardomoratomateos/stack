@@ -10,6 +10,8 @@ interface Action {
   run: () => void;
   disabled?: boolean;
   danger?: boolean;
+  /** Working: the icon spins and the button waits. */
+  busy?: boolean;
 }
 
 /**
@@ -34,7 +36,9 @@ export function worktreeActions(wt: WorktreeItem, browse = false): Action[] {
   }
   actions.push(
     { id: 'rename', icon: 'edit', label: 'Rename / set title', run: () => send({ type: 'renameWorktree', worktreeId: wt.id }) },
-    { id: 'delete', icon: 'trash', label: 'Delete task', danger: true, run: () => send({ type: 'deleteWorktree', worktreeId: wt.id }) },
+    wt.preparingDelete
+      ? { id: 'delete', icon: 'loading', label: 'Checking the task before deleting…', danger: true, busy: true, disabled: true, run: () => {} }
+      : { id: 'delete', icon: 'trash', label: 'Delete task', danger: true, run: () => send({ type: 'deleteWorktree', worktreeId: wt.id }) },
   );
   return actions;
 }
@@ -93,9 +97,10 @@ export function ActionBar({ wt, className = '', emphasis, browse }: {
           aria-label={a.label}
           title={a.label}
           disabled={a.disabled}
+          aria-busy={a.busy || undefined}
           onClick={(e) => { e.stopPropagation(); a.run(); }}
         >
-          <i className={`codicon codicon-${a.icon}`} aria-hidden="true" />
+          <i className={`codicon codicon-${a.icon}${a.busy ? ' fm-spin' : ''}`} aria-hidden="true" />
         </button>
       ))}
       {overflow.length > 0 && (
@@ -117,7 +122,7 @@ export function ActionBar({ wt, className = '', emphasis, browse }: {
                 <React.Fragment key={a.id}>
                   {a.danger && overflow.length > 1 && <MenuSeparator />}
                   <MenuItem danger={a.danger} disabled={a.disabled} onClick={() => { menu.close(); a.run(); }}>
-                    <i className={`codicon codicon-${a.icon}`} aria-hidden="true" /><span className="fm-menu-label">{a.label}</span>
+                    <i className={`codicon codicon-${a.icon}${a.busy ? ' fm-spin' : ''}`} aria-hidden="true" /><span className="fm-menu-label">{a.label}</span>
                   </MenuItem>
                 </React.Fragment>
               ))}

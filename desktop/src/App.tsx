@@ -83,6 +83,8 @@ export function App() {
   /** With both tabs open, the one in front. */
   const [frontPanel, setFrontPanel] = useState<'review' | 'code'>('review');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** The task whose delete is being prepared: stackd is reading its git state for the confirmation. */
+  const [preparingDelete, setPreparingDelete] = useState<string | undefined>();
   const postToNewTask = useRef<((msg: NewTaskExtMessage) => void) | null>(null);
   const registerPost = useCallback((post: ((msg: NewTaskExtMessage) => void) | null) => { postToNewTask.current = post; }, []);
 
@@ -471,8 +473,8 @@ export function App() {
   }, [focusTick, manager.pane, registry]);
 
   const sidebarState = useMemo(
-    () => toSidebarState(snapshot, { repoRoot, activeWorktreeId: selected?.wt.id, defaultProvider }),
-    [snapshot, repoRoot, selected?.wt.id, defaultProvider],
+    () => toSidebarState(snapshot, { repoRoot, activeWorktreeId: selected?.wt.id, defaultProvider, preparingDelete }),
+    [snapshot, repoRoot, selected?.wt.id, defaultProvider, preparingDelete],
   );
 
   const runCommand = useCallback(async (name: string, body: Record<string, unknown>) => {
@@ -512,6 +514,10 @@ export function App() {
         case 'select':
           select(a.worktreeId, a.index);
           break;
+        case 'manager':
+          if (a.index !== undefined) { const repo = view.repoRoot, index = a.index; setManagerTabs((m) => ({ ...m, [repo]: index })); }
+          runEffect({ focusManager: true });
+          break;
         case 'command':
           void runCommand(a.name, a.body).then((res) => {
             if (a.selectNew) select(a.selectNew, res?.windowIndex);
@@ -526,7 +532,9 @@ export function App() {
           break;
         case 'confirmDelete':
           // Asked of stackd now, not taken from the snapshot: these words decide whether work is thrown away.
-          void api.command<DeletePlan>('deletePlan', { worktreeId: a.worktreeId }).then(
+          // The trash button spins until the answer (or an error) comes back.
+          setPreparingDelete(a.worktreeId);
+          void api.command<DeletePlan>('deletePlan', { worktreeId: a.worktreeId }).finally(() => setPreparingDelete((p) => (p === a.worktreeId ? undefined : p))).then(
             (plan) => setDialog({
               kind: 'confirm', title: a.title, detail: plan.detail, choices: plan.choices,
               onChoose: (i) => void runCommand('deleteTask', { worktreeId: a.worktreeId, deleteBranch: i !== plan.keepBranch }),
@@ -568,7 +576,7 @@ export function App() {
       }
     };
     act(translate(msg, ctx));
-  }, [view, select, runCommand, api]);
+  }, [view, select, runCommand, api, runEffect]);
 
   // The extension's new-task panel; what NewTaskPanelManager does for it in VS Code happens here.
   const onNewTaskMessage = useCallback(async (msg: NewTaskMessage) => {

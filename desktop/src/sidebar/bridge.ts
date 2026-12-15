@@ -17,7 +17,7 @@ import { contextByWorktree } from '@core/usage/context';
 /** The state message the extension posts to its webview. */
 export function toSidebarState(
   snapshot: Snapshot | null,
-  opts: { repoRoot?: string; activeWorktreeId?: string; defaultProvider?: ProviderId },
+  opts: { repoRoot?: string; activeWorktreeId?: string; defaultProvider?: ProviderId; preparingDelete?: string },
 ): StackState | null {
   const repo = snapshot?.repos.find((r) => r.repoRoot === opts.repoRoot) ?? snapshot?.repos[0];
   if (!repo) return null;
@@ -26,12 +26,17 @@ export function toSidebarState(
     const live = wt.sessions.some((x) => x.kind === 'agent' && x.state !== 'terminated');
     return ctx[wt.id] !== undefined && live ? { ...wt, context: ctx[wt.id] } : wt;
   };
+  const hasContext = Object.keys(ctx).length > 0;
+  // The task whose delete is being prepared (stackd's `deletePlan` can take a while) shows it on its trash button.
+  const busy = opts.preparingDelete;
+  const mark = (wt: WorktreeItem): WorktreeItem => {
+    const w = withContext(wt);
+    return w.id === busy ? { ...w, preparingDelete: true as const } : w;
+  };
   return {
     ...repo.state,
-    ...(Object.keys(ctx).length > 0 ? {
-      worktrees: repo.state.worktrees.map(withContext),
-      ...(repo.state.controlSession ? { controlSession: withContext(repo.state.controlSession) } : {}),
-    } : {}),
+    ...(hasContext || busy ? { worktrees: repo.state.worktrees.map(mark) } : {}),
+    ...(hasContext && repo.state.controlSession ? { controlSession: withContext(repo.state.controlSession) } : {}),
     host: 'desktop',
     activeWorktreeId: opts.activeWorktreeId ?? repo.state.activeWorktreeId,
     ...(opts.defaultProvider ? { defaultProvider: opts.defaultProvider } : {}),
@@ -49,6 +54,8 @@ export type Action =
   | { kind: 'command'; name: string; body: Record<string, unknown>; select?: string; selectNew?: string }
   /** Show a worktree (and one of its sessions) in the centre. */
   | { kind: 'select'; worktreeId: string; index?: number }
+  /** Show the Manager (and one of its sessions) in its own panel: it is not a task, the centre has no place for it. */
+  | { kind: 'manager'; index?: number }
   /** Ask for a line of text, then run `then` with it as `{field: text}`. */
   | { kind: 'ask'; title: string; label: string; initial: string; confirm: string; then: { name: string; body: Record<string, unknown>; field: string } }
   /** The new-task form (a title becomes the branch). */
@@ -92,6 +99,10 @@ const label = (wt: WorktreeItem) => wt.alias ?? wt.branch;
 
 export function translate(msg: WebMessage, ctx: Context): Action {
   const find = (id: string) => ctx.worktrees.find((w) => w.id === id);
+  // The Manager's card: its rows open the Manager panel, which is where it lives.
+  if ((msg.type === 'selectWorktree' || msg.type === 'focusTerminal' || msg.type === 'focusSession') && find(msg.worktreeId)?.isControl) {
+    return msg.type === 'focusSession' ? { kind: 'manager', index: msg.index } : { kind: 'manager' };
+  }
   switch (msg.type) {
     case 'ready':
       return { kind: 'none' }; // the host answers it with the current state

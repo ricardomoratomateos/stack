@@ -14,6 +14,12 @@ describe('toSidebarState', () => {
     expect(s.controlSession).toBe(state.controlSession);
     expect(s.activeWorktreeId).toBe('rev');
   });
+  it('marks the task whose delete is being prepared, and only it', () => {
+    const s = toSidebarState(snapshot, { repoRoot: '/r', preparingDelete: 'rev' })!;
+    expect(s.worktrees.find((w) => w.id === 'rev')?.preparingDelete).toBe(true);
+    expect(s.worktrees.filter((w) => w.preparingDelete)).toHaveLength(1);
+    expect(toSidebarState(snapshot, { repoRoot: '/r' })!.worktrees).toBe(state.worktrees);
+  });
   it('picks the repo asked for, else the first, else nothing', () => {
     expect(toSidebarState(snapshot, { repoRoot: '/s' })!.worktrees).toEqual([]);
     expect(toSidebarState(snapshot, { repoRoot: '/nope' })!.worktrees).toBe(state.worktrees);
@@ -44,6 +50,12 @@ describe('translate', () => {
     expect(translate({ type: 'selectWorktree', worktreeId: 'rev' }, ctx)).toEqual({ kind: 'select', worktreeId: 'rev' });
     expect(translate({ type: 'focusTerminal', worktreeId: 'rev' }, ctx)).toEqual({ kind: 'select', worktreeId: 'rev' });
     expect(translate({ type: 'focusSession', worktreeId: 'rev', kind: 'shell', index: 2 }, ctx)).toEqual({ kind: 'select', worktreeId: 'rev', index: 2 });
+  });
+  it("the Manager card's rows show the Manager panel and its session, not a task in the centre", () => {
+    const control = state.controlSession!.id;
+    expect(translate({ type: 'focusSession', worktreeId: control, kind: 'agent', index: 2 }, ctx)).toEqual({ kind: 'manager', index: 2 });
+    expect(translate({ type: 'focusTerminal', worktreeId: control }, ctx)).toEqual({ kind: 'manager' });
+    expect(translate({ type: 'selectWorktree', worktreeId: control }, ctx)).toEqual({ kind: 'manager' });
   });
   it('launching an agent or a shell are stackd commands that then show the new window', () => {
     expect(translate({ type: 'launchAgent', worktreeId: 'rev', provider: 'opencode' }, ctx)).toEqual({ kind: 'command', name: 'spawnAgent', body: { worktreeId: 'rev', provider: 'opencode' }, selectNew: 'rev' });

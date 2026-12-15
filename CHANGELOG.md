@@ -39,6 +39,11 @@ Stack is now a macOS desktop app over a background daemon, `stackd`. Migration s
 - **Agent state survives stackd restarts.** A working agent comes back working, and the "took a turn" flag is persisted.
 - **A new look for the desktop app.** The window is a grey ground with rounded panels on it (tasks, session, Manager); tabs are pills and the gaps between panels are the splitters. The colours are a Darcula skin (`desktop/src/theme/darcula.css`), with JetBrains Mono when it is installed; a light skin, Niebla, is in the same folder and is chosen in `desktop/src/main.tsx`. The terminal lifts low-contrast text (xterm's `minimumContrastRatio`), so an agent's dimmed text stays readable.
 - **No New task button in the sidebar's header.** Tasks are created through the Manager; the button of the empty state stays.
+- **The trash button spins while the delete is checked.** Until stackd answers with what deleting would lose, the task's trash icon turns and cannot be pressed again.
+
+### Fixed
+
+- **Clicking a session in the sidebar's Manager card switches the Manager to it.** It used to be treated as a task and fell back to the first one.
 
 ## [0.2.1] — 2026-11-04
 

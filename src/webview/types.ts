@@ -55,6 +55,8 @@ export interface WorktreeItem {
   /** The standing control session shown pinned above the task list — see src/types.ts. */
   isControl?: true;
   deleting: boolean;
+  /** Set by the desktop app while it asks stackd what deleting would throw away: the trash button spins. */
+  preparingDelete?: true;
   agent: AgentState;
   agentCount: number;
   terminalCount: number;

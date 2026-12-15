@@ -46,6 +46,11 @@ body.vscode-light .fm { --fm-needs-text: color-mix(in srgb, var(--fm-needs) 70%,
 .fm-btn:hover:not(:disabled) { background: var(--fm-hover); }
 .fm-btn:disabled { opacity: .45; }
 .fm-btn-icon { width: 28px; padding: 0; }
+/* A button that is working: its icon turns. The button stays at full strength so the spinner reads. */
+.fm-btn[aria-busy='true']:disabled { opacity: 1; cursor: progress; }
+.fm-spin { animation: fm-spin 0.9s linear infinite; }
+@keyframes fm-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fm-spin { animation-duration: 2.4s; } }
 .fm-btn-danger:hover:not(:disabled) { color: var(--vscode-errorForeground, #f14c4c); }
 /* Fills what the row leaves; ActionBar measures it to decide what overflows. */
 .fm-actionbar { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
