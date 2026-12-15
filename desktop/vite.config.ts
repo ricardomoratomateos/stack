@@ -19,6 +19,10 @@ export default defineConfig({
   },
   // WKWebView on current macOS: no need to lower ES2021+. Lowering xterm's `r ||= {}` let the
   // minifier drop `let r`, so its DECRQM handler threw a ReferenceError and the terminal stopped.
-  build: { target: 'safari16' },
+  build: {
+    target: 'safari16',
+    // The main window, and the menu-bar popover (a second window, label `tray`).
+    rollupOptions: { input: { main: path.resolve(__dirname, 'index.html'), tray: path.resolve(__dirname, 'tray.html') } },
+  },
   server: { port: 1420, strictPort: true, fs: { allow: ['..'] } },
 });

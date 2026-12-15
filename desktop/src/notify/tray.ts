@@ -13,8 +13,10 @@ export interface TrayEntry {
 }
 
 export interface TrayModel {
-  /** Text next to the icon: "2 · 1" with a diamond each. */
+  /** Text next to the icon (see trayTitle). */
   title: string;
+  /** The 5-hour percent the icon's ring shows; absent when unknown. */
+  percent?: number;
   needs: TrayEntry[];
   review: TrayEntry[];
   dnd: boolean;
@@ -46,17 +48,30 @@ export function needsOf(snapshot: Snapshot | null): Need[] {
     }));
 }
 
-/** From this 5-hour percent the menu-bar item turns to the warning glyph. */
+/** From this 5-hour percent the menu-bar title adds the hour the session runs out. */
 export const TRAY_WARN = 80;
 
-/**
- * The 5-hour session next to the icon: "◔ 32%", or "⚠︎ 85%" from 80% (a macOS menu-bar title cannot be
- * coloured, so the glyph carries the amber). Empty when no limit is known.
- */
-export function usageTitle(snapshot: Snapshot | null): string {
+/** 7:40, not 07:40 (the design's icon states). */
+export function shortClock(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** The 5-hour percent, 0-100, or undefined when no limit is known. */
+export function sessionPercent(snapshot: Snapshot | null): number | undefined {
   const p = snapshot?.usage?.limits?.fiveHour?.percent;
-  if (p === undefined || !Number.isFinite(p)) return '';
-  return `${p >= TRAY_WARN ? '⚠︎' : '◔'} ${Math.round(p)}%`;
+  return p === undefined || !Number.isFinite(p) ? undefined : Math.min(100, Math.max(0, p));
+}
+
+/**
+ * Text next to the menu-bar ring: the number of tasks needing you when there are any; else the 5-hour percent,
+ * with the hour it runs out from 80% ("85% · 7:40"); empty when no limit is known.
+ */
+export function trayTitle(needs: number, percent: number | undefined, runsOutAt: number | null | undefined): string {
+  if (needs > 0) return String(needs);
+  if (percent === undefined) return '';
+  const p = `${Math.round(percent)}%`;
+  return Math.round(percent) >= TRAY_WARN && runsOutAt ? `${p} · ${shortClock(runsOutAt)}` : p;
 }
 
 export function trayModel(snapshot: Snapshot | null, dnd: boolean): TrayModel {
@@ -67,6 +82,6 @@ export function trayModel(snapshot: Snapshot | null, dnd: boolean): TrayModel {
   };
   const needs = all.filter((r) => r.d.group === 'needs').map(entry);
   const review = all.filter((r) => r.d.group === 'review').map(entry);
-  const usage = usageTitle(snapshot);
-  return { title: `◆ ${needs.length}  ◇ ${review.length}${usage ? `  ${usage}` : ''}`, needs, review, dnd };
+  const percent = sessionPercent(snapshot);
+  return { title: trayTitle(needs.length, percent, snapshot?.usage?.runsOutAt), ...(percent === undefined ? {} : { percent }), needs, review, dnd };
 }

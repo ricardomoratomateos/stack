@@ -15,6 +15,8 @@ export interface ShellHandlers {
   onNext(): void;
   /** ⌃⌥⌘M. */
   onManager(): void;
+  /** The menu-bar popover's "Nueva tarea". */
+  onNewTask(): void;
   /** Something to tell the user in-app (a notification that could not be delivered). */
   onNotice(text: string): void;
 }
@@ -66,6 +68,7 @@ export function useShell(snapshot: Snapshot | null, selectedId: string | undefin
       listen<string>('app://select', (e) => handlers.current.onSelect(e.payload)),
       listen('app://next', () => handlers.current.onNext()),
       listen('app://manager', () => handlers.current.onManager()),
+      listen('app://new-task', () => handlers.current.onNewTask()),
       listen('tray://dnd', () => setDnd((d) => !d)),
     ];
     return () => offs.forEach((p) => void p.then((off) => off()).catch(() => {}));

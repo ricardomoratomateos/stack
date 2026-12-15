@@ -1,1 +1,1 @@
-{"identifier": "default", "description": "default", "windows": ["main"], "permissions": ["core:default", "core:window:allow-start-dragging", "dialog:allow-open"]}
+{"identifier": "default", "description": "default", "windows": ["main", "tray"], "permissions": ["core:default", "core:window:allow-start-dragging", "dialog:allow-open"]}

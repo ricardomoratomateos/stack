@@ -57,6 +57,9 @@ fn main() {
             commands::write_repo_config,
             shell::set_tray,
             shell::notify_show,
+            shell::tray_fit,
+            shell::tray_select,
+            shell::tray_open,
             window::window_frame,
             window::set_window_mode,
         ])

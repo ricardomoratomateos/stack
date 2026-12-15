@@ -444,6 +444,7 @@ export function App() {
       selectAnywhere(queue[(at + 1) % queue.length].id);
     },
     onManager: () => runEffect({ focusManager: true }),
+    onNewTask: () => setNewTaskOpen(true),
     onNotice: setNotice,
   });
 
